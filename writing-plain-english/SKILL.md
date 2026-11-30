@@ -3,7 +3,7 @@ name: writing-plain-english
 description: Use when writing or rewriting a ticket, pull request description, design note, handoff or report for a reader who was not in the session, including readers of English as a second language or through machine translation. Also use when a draft has long sentences, semicolons, arrows used as verbs, idioms, noun stacks, if/else steps in one list, references like "the fix above", or evidence labels (Verified, Observed, Reported, Inferred, Unknown) that must survive a rewrite.
 ---
 
-# Plain English for a reader who wasn't there
+# Plain English for a reader who was not there
 
 The reader has your text and the project's files, but not your session. Many readers read English as a second language, and some read it through machine translation. Write so that each sentence has only one reading.
 
@@ -11,7 +11,7 @@ This skill has two jobs. If you have a source text to rewrite, its claims are fi
 
 ## Shape
 
-Use these parts in this order. Leave out a part that has no content. The part names are structure, so add them to a rewrite that needs them.
+Use these parts in this order for a text that asks for work, such as a ticket or a handoff. Leave out a part that has no content. The part names are structure, so add them to a rewrite that needs them.
 
 1. **Status:** one sentence, only if the source or your work states one.
 2. **What to do:** the steps. One action in each step, in the imperative. Number the steps only when the order matters.
@@ -20,6 +20,8 @@ Use these parts in this order. Leave out a part that has no content. The part na
 5. **Rules:** what must stay true for the whole task. In your own writing, use "must" or "must not".
 6. **What is known:** one claim in each bullet, with its label (see Evidence).
 7. **Links:** related work, what this depends on, and what must land first.
+
+A report or a design note asks for no work. Give it its own headings, and use Status, What is known and Links where they fit. Every other rule in this skill applies to it.
 
 ## Sentences
 
@@ -38,7 +40,7 @@ Use these parts in this order. Leave out a part that has no content. The part na
 
 - Replace idioms and slang: "footgun", "yak shave", "low-hanging fruit".
 - Replace generic phrasal verbs: "look into" becomes "investigate", and "figure out" becomes "find". Keep a phrasal verb that names a command or an action, such as "roll back" or "check out". Use its noun form as a noun: "the rollback".
-- Replace "since", "as", "while" and "once" with a word that has one meaning: "because", "after", "during", "although" or "when".
+- When "since", "as" or "once" joins two clauses, write "because" for a reason, and "when" or "after" for a time. Use "while" only to mean "at the same time", and write "although" for a contrast.
 - Write "for example" and "that is". Name the items instead of "etc.".
 - Write "about 200 ms", not "~200ms". Write dates as YYYY-MM-DD and times with a time zone.
 - Ask a question in the positive: "Is the job running?", not "Isn't the job running?"
@@ -80,7 +82,7 @@ A claim that the source states with no word from the left column stays a plain b
 1. Run `python3 <this skill's folder>/ste_lint.py --strict NEW.md`. Fix each long-sentence, long-paragraph, long-item, semicolon and label finding. A noun-cluster line is a hint. Leave a quotation as it is, even when the lint flags it.
 2. For a rewrite, also run `python3 <this skill's folder>/ste_lint.py --strict --compare OLD.md NEW.md`. Put back each item in the "disappeared" list, attached to the same claim.
 3. The lint counts 25 words for every sentence, and it does not check the word rules. Check the 20-word limit and the word rules yourself.
-4. Read the result as someone who wasn't there. State the problem and the done condition in one sentence each. If you cannot, fix the shape.
+4. Read the result as someone who was not there. State the problem and the done condition in one sentence each. If you cannot, fix the shape.
 
 ## Example
 
