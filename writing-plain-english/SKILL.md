@@ -5,7 +5,7 @@ description: Use when writing or rewriting a ticket, pull request description, d
 
 # Plain English for a reader who was not there
 
-The reader has your text and the project's files, but not your session. Many readers read English as a second language, and some read it through machine translation. Write so that each sentence has only one reading.
+The reader has your text and the project's files, but not your session. Many readers read English as a second language, and some read it through machine translation. Write so that each sentence has only one reading and still sounds natural to a native speaker.
 
 This skill has two jobs. If you have a source text to rewrite, its claims are fixed, and only the shape and the sentences change. If you write your own text, you know how you know each claim, so you say it.
 
@@ -35,6 +35,7 @@ A report or a design note asks for no work. Give it its own headings, and use St
 - Use one name for one thing. Qualify a word instead of changing it: "code review".
 - When you split a sentence, keep its link word: "The disk filled. So the upload stopped."
 - Start a sentence with its subject's name when "It" or "This" could point to two things.
+- If a sentence that follows these rules sounds stiff, or a plain word in it could mean two things, restructure it. "The words of one generation of models pass" becomes "The words that models overuse change with each generation".
 
 ## Words that a second-language reader can misread
 
@@ -45,7 +46,11 @@ A report or a design note asks for no work. Give it its own headings, and use St
 - Write "about 200 ms", not "~200ms". Write dates as YYYY-MM-DD and times with a time zone.
 - Ask a question in the positive: "Is the job running?", not "Isn't the job running?"
 
-Some text stays exactly as written: code, commands, paths, flags, identifiers, error text and other quotations. Numbers and the terms of the project and the field (API, CI, PR) also stay. Put code in backticks.
+## Names and references
+
+- Point to a thing by its name. Write "the retry fix in #12", not "the fix above".
+- Explain a code or label that only your session knows, such as "N3" or "audit #11", in one clause the first time. Or link it. In a rewrite, if the source does not explain it, keep it and name it in your reply.
+- Code, commands, paths, flags, identifiers, error text and other quotations stay exactly as written. Numbers and the terms of the project and the field (API, CI, PR) also stay. Put code in backticks.
 
 ## Evidence
 
@@ -82,7 +87,7 @@ A claim that the source states with no word from the left column stays a plain b
 1. Run `python3 <this skill's folder>/ste_lint.py --strict NEW.md`. Fix each long-sentence, long-paragraph, long-item, semicolon and label finding. A noun-cluster line is a hint. Leave a quotation as it is, even when the lint flags it.
 2. For a rewrite, also run `python3 <this skill's folder>/ste_lint.py --strict --compare OLD.md NEW.md`. Put back each item in the "disappeared" list, attached to the same claim.
 3. The lint counts 25 words for every sentence, and it does not check the word rules. Check the 20-word limit and the word rules yourself.
-4. Read the result as someone who was not there. State the problem and the done condition in one sentence each. If you cannot, fix the shape.
+4. Read the result as someone who was not there. State the problem and the done condition in one sentence each. If you cannot, fix the shape. If a sentence sounds stiff, or a name means nothing without your session, fix that sentence.
 
 ## Example
 
@@ -115,3 +120,4 @@ After:
 | A synonym swapped in for variety | Qualify the word |
 | Telegraph style ("Disk full → upload stopped") | A whole sentence with a subject and a verb |
 | A project term "simplified" ("roll back" became "undo") | Keep the term |
+| A label that only your session knows ("see N3") | Explain it the first time, or link it |
