@@ -1,30 +1,42 @@
-# ste_lint.py
+# writing-plain-english
 
-The lint that `SKILL.md` runs. It reports long sentences, long paragraphs and items, semicolons and evidence-label problems (`--strict` exits 1 on these), lists a source's numbers, code, links, hedges, conditions, reasons, counter-clauses and negations (`inventory`), and shows what a rewrite dropped or added (`--compare`). It is one file, standard library only.
+- `SKILL.md` is the skill.
+- `references/steps-and-tests.md` holds the rules for steps, tests and done conditions. The skill tells the agent when to read it.
+- `check.py` is the check that the skill runs. `plainlint/` holds its code, and `tests/` holds its tests.
 
-Every check was written test-first: each round's new tests failed against the previous version, then passed. `tests/` holds the suite (`python3 -m unittest discover -s tests`). `tests/record.py red <parent>` runs this tree's tests against the parent commit's lint, which shows the new tests failing. `tests/record.py green <parent>` runs them against the current lint.
+## The check
 
-## Known limits
+```
+python3 check.py NEW.md           # your own text
+python3 check.py OLD.md NEW.md    # a rewrite: also compares NEW with OLD
+python3 check.py --counts ...     # only the number of findings for each rule
+python3 check.py --json ...       # the findings and the sentence lengths as JSON
+```
 
-`ste_lint.py` approximates CommonMark and Jira block structure; it is not a parser (see the stop rule in its docstring). The constructs below are rarer in tickets than the ones it handles, so it does not handle them. Each entry has an example (` / ` separates its lines) and says what the lint does with it. Where the lint is wrong, it errs toward its cheap error: a missed finding, or an extra word counted.
+Each finding names its line and its fix. A `fix` finding is a rule that a pattern decides. A `check` finding is a hint.
 
-Block structure:
+Exit status: 0 with no `fix` finding, 1 with one or more, and 2 when the check did not run.
 
-- An indented code block (four spaces, no fence) is read as prose: `Build it with this command.` / (blank line) / `    build --all --jobs 8` counts the command as a sentence.
-- A blockquote, heading, table or rule indented under a list item ends the list: `- Verified: the copy ran.` / `  > The owner says it ran twice.` / `- Probably: the timer fired twice.` reads as two lists, so `Probably:` has no sibling.
-- A setext underline indented under an item's text is read as a rule, so the heading text is linted as the item's prose: `- Summary of the nightly run` / `  ---`.
-- Items at different indents are read as two lists, where CommonMark reads one: `- Verified: the copy ran.` / ` - Probably: the timer fired twice.` makes no label-unknown finding.
-- A `` ``` `` fence closes at the next `` ``` ``, even inside a line or inside a longer fence, and the rest of the block is read as prose: `` ``` `` / `` echo ``` > marks.txt; echo done `` / `` ``` `` is a semicolon finding.
-- A numbered line that CommonMark reads as paragraph text (a number other than 1 right under a paragraph line) is read as a list item: `The count at the end of the vote was` / `2. Nobody abstained.` ends the paragraph at the number.
-- A tab counts as one column of indentation, so a fence indented with one tab under a `- ` item ends the list: `- Verified: the copy ran.` / `` <TAB>``` `` / `<TAB>copy --all` / `` <TAB>``` `` / `- Probably: the timer fired twice.` reads as two lists.
-- HTML blocks and comments are read as prose: `<!-- Describe the steps you took; list the commands too -->` is a semicolon finding.
-- The dialect is sniffed from Jira `hN.` headings: a closed `{{...}}` span is stripped before the sniff reads the text, so a Jira text with no `hN.` heading is read as Markdown. Its `# ` lines are headings, and a `----` rule right under a paragraph line makes that paragraph a setext heading: `Run the export twice; check the log after each run.` / `----` makes no finding.
-- In a Jira text read as Markdown, an indented paragraph after a blank line is part of the item above it, as in Markdown: `* Verified: the copy ran.` / (blank line) / `  Inferred: it ran on the spare host.` is a label-twice finding.
-- Jira inline macros such as `{color}` are read as text, so their names count as words: `The {color:red}export failed{color} twice last night on the spare host before the backup window closed and the night shift came in for the late jobs.` reads a 25-word sentence as 28 words.
-- A tight interleave of quote depths keeps the outer items as one list: `- Verified: the copy ran.` / `> - Reported: the owner says it ran twice.` / `- Probably: the timer fired.` gives a label-unknown on the last line.
-- Jira nesting (`**`, `##`) and Jira panels (`{quote}`, `{panel}`) end or split lists only when the text is sniffed as Jira; a Jira description with no `hN.` heading is read as Markdown, so `**` items under two parents are siblings.
-- The four fixed-phrase exclusions can match across a line break, so a heading or an unpunctuated item that ends in "not" or "as" hides a counter word that opens the next paragraph: `## Why the export is not` / (blank line) / `Yet the copy ran.` does not count the "Yet".
+`--counts` prints no text of the document, so its output is safe to share when the document is not.
 
-Word roles (the inventory and `--compare` count a word rather than guess its role):
+### What it needs
 
-- A counter word in another role is counted where its phrase can also start a counter-clause, so it adds a checklist item: `The upgrade was anything but smooth.` counts one counter.
+Python 3.10 or later, and the package `markdown-it-py`, which parses the Markdown.
+
+- With [uv](https://docs.astral.sh/uv/) on the machine, nothing else is needed. If Python cannot import the package, the check runs itself again under `uv`, and `uv` gets the package.
+- With no `uv`, install the package in a virtual environment: `python3 -m venv .venv && .venv/bin/pip install markdown-it-py`. Then run the check with `.venv/bin/python`.
+- With neither, the check stops with status 2 and says so. It never installs anything by itself.
+
+### What it does not check
+
+- A sentence with two ideas, a stiff sentence, and a changed claim. These need a reader.
+- The 20-word limit for a step. A pattern cannot tell which sentence is a step.
+- Noun stacks, a passive with no actor, and "since" or "as" used for a reason. These need a part-of-speech tagger.
+- Idioms and phrasal verbs outside the short lists in `plainlint/words.py`. Add an entry when a real text shows the need.
+- Jira wiki markup. The check reads Markdown only.
+
+### Tests
+
+```
+uv run --with markdown-it-py python -m unittest discover -s tests
+```

@@ -1,123 +1,159 @@
 ---
 name: writing-plain-english
-description: Use when writing or rewriting a ticket, pull request description, design note, handoff or report for a reader who was not in the session, including readers of English as a second language or through machine translation. Also use when a draft has long sentences, semicolons, arrows used as verbs, idioms, noun stacks, if/else steps in one list, references like "the fix above", or evidence labels (Verified, Observed, Reported, Inferred, Unknown) that must survive a rewrite.
+description: Use when writing or rewriting text that a person will read without your session, such as a ticket, pull request description, review comment, chat message, summary, usage guide or report. Use it for readers of English as a second language or through machine translation, and for mixed readers such as specialists and managers. Also use when a draft has long sentences, semicolons, arrows used as verbs, idioms, noun stacks, a bullet for every sentence, or references like "the fix above".
 ---
 
 # Plain English for a reader who was not there
 
-The reader has your text and the project's files, but not your session. Many readers read English as a second language, and some read it through machine translation. Write so that each sentence has only one reading and still sounds natural to a native speaker.
+The reader has your text, but not your session. Many readers read English as a second language, and some read it through machine translation.
 
-This skill has two jobs. If you have a source text to rewrite, its claims are fixed, and only the shape and the sentences change. If you write your own text, you know how you know each claim, so you say it.
+**Core principle:** each sentence has only one reading. To get that, you change the words. Words that are clear to this reader come before the words of the source. The claims of the source do not change.
 
-## Shape
+This skill has two jobs. When you write your own text, you choose what it says. When you rewrite a text, its claims are fixed, and you change its words and its structure.
 
-Use these parts in this order for a text that asks for work, such as a ticket or a handoff. Leave out a part that has no content. The part names are structure, so add them to a rewrite that needs them.
+When the text has steps, a test, or conditions for when work is done, read [references/steps-and-tests.md](references/steps-and-tests.md) first.
 
-1. **Status:** one sentence, only if the source or your work states one.
-2. **What to do:** the steps. One action in each step, in the imperative. Number the steps only when the order matters.
-3. **If <condition>:** one block for each branch, at the top level, with its own steps. Use **Otherwise:** for the other case.
-4. **Done when:** each item has the form "[When <trigger>,] <named thing> <observable result>." Write one result in each item.
-5. **Rules:** what must stay true for the whole task. In your own writing, use "must" or "must not".
-6. **What is known:** one claim in each bullet, with its label (see Evidence).
-7. **Links:** related work, what this depends on, and what must land first.
+## Readers
 
-A report or a design note asks for no work. Give it its own headings, and use Status, What is known and Links where they fit. Every other rule in this skill applies to it.
+In your own text:
+
+- Before you write, name the groups that will read the text. For each group, say what it knows and what it must do with the text.
+- Start with what every group needs: what happened or what was decided, and what you ask of the reader. Put the detail for one group after that.
+- When a template or the project gives the headings, use those headings in that order.
 
 ## Sentences
 
-- A step, a Done when item or a rule has at most 20 words. Other sentences have at most 25.
-- A paragraph has at most 4 sentences. Put three or more parallel items in a list.
-- Use no semicolons. Write an arrow used as a verb as words: "Disk full → upload stopped" becomes "When the disk is full, the upload stops."
-- Write whole sentences. Keep the articles and the word "that": "The log shows that the job failed." Write "is not", not "isn't".
-- Put the condition first: "If the cache is cold, rebuild it."
-- Name the actor: "The scheduler retries the job", not "The job is retried".
-- Put at most three nouns in a row: "rules that give each run its own directory".
-- Use one name for one thing. Qualify a word instead of changing it: "code review".
-- When you split a sentence, keep its link word: "The disk filled. So the upload stopped."
-- Start a sentence with its subject's name when "It" or "This" could point to two things.
-- If a sentence that follows these rules sounds stiff, or a plain word in it could mean two things, restructure it. "The words of one generation of models pass" becomes "The words that models overuse change with each generation".
+- Put one idea in each sentence.
+- A sentence that tells the reader what to do, or what must be true, has at most 20 words. Any other sentence has at most 25.
+- A paragraph has at most 4 sentences.
+- Write whole sentences, with a subject and a verb. Keep the articles and the word "that": "The log shows that the job failed."
+- Write the words that a short form leaves out, when the text around it gives them. "Same for the retry path." becomes "The retry path has the same fault." When the text does not give them, keep the short form and name it in your reply.
+- When the source or your session names the actor, make it the subject: "The scheduler retries the job", not "The job is retried".
+- When "It", "This" or "That" stands for a thing in the sentence before, write the noun: "This limit is…", or the name again.
+- Put at most three nouns in a row, and say how they relate. Write "rules that give each run its own directory", not "per-run directory allocation rules".
+- Keep a modifier with its noun: "jobs that write large files failed". Do not move it into a sentence of its own.
+- Give a result its own sentence with a subject. "…, making the cache stale" becomes "This change makes the cache stale."
+- Put at most one aside in brackets in a sentence.
+- When you split a sentence, split it at its link word, and start the second sentence with that word: "The disk filled. So the upload stopped."
+- If the plain form sounds stiff, restructure the sentence. "The cost of a miss of the cache" becomes "what a cache miss costs". Do not put the idiom back.
 
-## Words that a second-language reader can misread
+## Words
 
-- Replace idioms and slang: "footgun", "yak shave", "low-hanging fruit".
-- Replace generic phrasal verbs: "look into" becomes "investigate", and "figure out" becomes "find". Keep a phrasal verb that names a command or an action, such as "roll back" or "check out". Use its noun form as a noun: "the rollback".
-- When "since", "as" or "once" joins two clauses, write "because" for a reason, and "when" or "after" for a time. Use "while" only to mean "at the same time", and write "although" for a contrast.
-- Write "for example" and "that is". Name the items instead of "etc.".
-- Write "about 200 ms", not "~200ms". Write dates as YYYY-MM-DD and times with a time zone.
-- Ask a question in the positive: "Is the job running?", not "Isn't the job running?"
+| Instead of | Write |
+|---|---|
+| an unusual word, an idiom or slang ("footgun", "moat", "runs long") | a common word with its literal meaning |
+| a generic phrasal verb ("look into", "figure out", "end up") | one verb ("investigate", "find", "become") |
+| a verb used as a noun ("the ask", "a repro") | the noun ("the request", "a reproduction") |
+| "since", "as" or "once" between two clauses | "because" for a reason, and "when" or "after" for a time |
+| "while" for a contrast | "although" |
+| "per" ("a per-job limit", "per the design note") | "a limit for each job", "as the design note says" |
+| "e.g.", "i.e.", "etc." | "for example", "that is", and the items by name |
+| "~200ms", "3/4", "EOD tomorrow" | "about 200 ms", "2026-03-04", "17:00 JST on 2026-03-05" |
+| "isn't", "Isn't the job running?" | "is not", "Is the job running?" |
+| a semicolon, or an arrow used as a verb ("Disk full → upload stopped") | two sentences, or "When the disk is full, the upload stops." |
 
-## Names and references
+## Text that stays exactly as written
+
+- Code: commands, paths, flags, identifiers and error text, in backticks. Keep the spelling and the case of an identifier.
+- Quotations.
+- Numbers and units: "40 requests per second".
+- The terms of the project and the field (API, CI, PR). This includes a phrasal verb that names a command or an action, such as "roll back" or "check out". Its noun form is the noun: "the rollback".
+- A hedge and its place: "may", "might", "likely", "only". Keep "only" next to the word that it limits.
+
+## Names
 
 - Point to a thing by its name. Write "the retry fix in #12", not "the fix above".
-- Explain a code or label that only your session knows, such as "N3" or "audit #11", in one clause the first time. Or link it. In a rewrite, if the source does not explain it, keep it and name it in your reply.
-- Code, commands, paths, flags, identifiers, error text and other quotations stay exactly as written. Numbers and the terms of the project and the field (API, CI, PR) also stay. Put code in backticks.
+- Use one name for one thing. Qualify a word instead of changing it: "code review".
+- Say a new thing in plain words. Do not coin a label for the reader to learn.
+- A term needs no explanation when every group of readers knows it. A term also needs none when the project defines it where every reader looks: the README, the docs, a glossary or the code.
+- Explain any other term in one clause the first time. This includes a code or label that only your session knows, such as "N3" or "audit #11".
 
-## Evidence
+## Lists
 
-In your own writing, each bullet in What is known starts with one label:
+- Use a list for parallel items: steps, conditions, requirements, findings and options. Put one item in each bullet.
+- Keep reasoning in sentences. A reason, a comparison or a result stays next to its claim, joined by "because", "but" or "so".
+- When one opening line governs several items, write it once, end it with a colon, and indent the items under it.
+- Number a list only when the order matters.
+- End a bullet that is a whole sentence with a full stop.
 
-- **Verified:** you checked it. Name or link the check.
-- **Observed:** you saw it happen, but did not check it.
-- **Reported:** someone said so. Name who.
-- **Inferred:** you reasoned it from evidence. Name the evidence.
-- **Unknown:** an open question that matters for the work.
+## Sources and guesses
 
-In a rewrite, a bullet gets a label only when the source says how the claim is known:
+These rules are for your own text. In a rewrite, the source decides how each claim is known: keep each source and each hedge that it gives, and add none.
 
-| The source says | Label |
-|---|---|
-| "confirmed by" a named check | Verified |
-| "we measured", "the log shows" | Observed |
-| "X says", "X reported" | Reported, and name X |
-| "likely", "probably", "we think", "that's inference" | Inferred |
-| "it is unknown whether", "unclear if" | Unknown |
-| a marker such as [V] | the word that the marker stands for |
-
-A claim that the source states with no word from the left column stays a plain bullet. If one source sentence holds two kinds of claim, make one bullet for each label.
+- Name the source of a claim in its sentence: the person, file, log, run or ticket. Write "`deploy.log` shows that the job failed", not "Observed: the job failed".
+- Mark a guess or an assumption in plain words, and say what it rests on: "The two timings suggest that the cache is cold."
+- State an open question as one: "It is not known whether a restart clears the queue."
+- For a fact that you checked, name the check: "`make check` passes at `4f2c1aa`."
 
 ## Rewriting
 
-- Each claim keeps its hedge ("may", "likely", "only"), condition, scope, source, number and link, with the same force. Keep "only" next to the word that it limits.
-- When you split a sentence, repeat its label, hedge, condition and source on each piece.
+A rewrite has the claims of its source, under the headings of its source, in the order of its source. Each claim keeps its hedge, condition, scope, source, number and link, with the same force. Everything else in the rewrite also comes from the source: each step, section, link word, definition and name. The rewrite starts where the source starts, and it is about as long.
+
+For each sentence of the source:
+
+1. If a word or phrase breaks a rule in Sentences or Words, change that word or phrase.
+2. If the sentence is within the word limit and holds one idea, keep its structure.
+3. Otherwise, if you can tell which clause each phrase belongs to, split the sentence at the link word. Repeat the hedge, condition and source on each piece.
+4. Otherwise, keep the sentence whole, and name it in your reply.
+
+Change the structure in these cases:
+
+- If a sentence holds parallel items, make a list from them.
+- If a heading or a bold label breaks a word rule, change it. Keep its number. Do not change it when the text points to it by its words, or when it comes from a template or the project.
+- If the source has labels of its own, such as "Verified:", keep them. If it has a marker such as [V] or [I], write the word that the marker stands for.
+- If the source shows that two names mean one thing, say so once.
+- If a term is not explained in the source or the project, keep it and name it in your reply.
 - If a word has two possible meanings and the source does not show which, keep the word.
-- Every claim, step, status, label and actor comes from the source. Put what you could not resolve in your reply, not in the text.
+- If nothing needs a change, return the text unchanged and say so in your reply.
+
+| Thought | What to do |
+|---|---|
+| "This sentence is short and clear, so I will leave it." | Apply the Words table to it. Keep only its structure. |
+| "The author chose this word." | The reader did not. Change it, unless it is in "Text that stays exactly as written". |
+| "The plain form sounds stiff." | Restructure the sentence. |
+| "The reader needs a summary first." | The title and the first section of the source give it. |
+| "A 'so' makes this clearer." | A link word that the source does not have is a new claim. |
 
 ## Check
 
-1. Run `python3 <this skill's folder>/ste_lint.py --strict NEW.md`. Fix each long-sentence, long-paragraph, long-item, semicolon and label finding. A noun-cluster line is a hint. Leave a quotation as it is, even when the lint flags it.
-2. For a rewrite, also run `python3 <this skill's folder>/ste_lint.py --strict --compare OLD.md NEW.md`. Put back each item in the "disappeared" list, attached to the same claim.
-3. The lint counts 25 words for every sentence, and it does not check the word rules. Check the 20-word limit and the word rules yourself.
-4. Read the result as someone who was not there. State the problem and the done condition in one sentence each. If you cannot, fix the shape. If a sentence sounds stiff, or a name means nothing without your session, fix that sentence.
+1. Run the check.
+   - Your own text: `python3 <this skill's folder>/check.py NEW.md`
+   - A rewrite: `python3 <this skill's folder>/check.py OLD.md NEW.md`
+   - If the check prints that it did not run, tell the user what it needs. Then check the text against Sentences and Words by reading. Do not say that the check passed.
+2. Do what each "fix" line says. If a long sentence must stay whole, name it in your reply.
+3. Read each "check" line and decide. A "check" line is a hint.
+4. Read the result as someone who was not there. The check does not find:
+   - a sentence with two ideas, or a stiff sentence.
+   - a step of more than 20 words.
+   - an idiom outside its short list.
+   - a changed claim.
 
-## Example
+## Example of a rewrite
 
 Before:
 
-> Verified: the backup job got slower after the storage migration, and the disk is 95% full; we think the migration's new compression setting is to blame but that's inference, and whether turning it off restores the old speed is unknown. Per the discussion above, try the flag first, then if that doesn't help roll back.
+> The export job dies at ~02:00 since the nightly migration; deploy.log shows `ENOSPC` on /var/spool and Dana says the spool was resized last week, so probably the resize dropped the quota override but that's a guess. Two options: (a) restore the override — smallest change but it hides the growth — or (b) move the spool to the data volume, which fixes the growth and needs a restart window. Done when a test with a full spool and one job waiting holds the job until there's room and doesn't kill the running export, and `make check` passes.
 
 After:
 
-> **What to do**
-> 1. Turn off the new compression setting of the migration.
+> The export job has failed at about 02:00 since the nightly migration.
 >
-> **If turning the setting off does not help:** roll back the storage migration.
+> - `deploy.log` shows `ENOSPC` on `/var/spool`.
+> - Dana says that the spool was resized last week.
+> - So the resize probably dropped the quota override. This cause is a guess.
 >
-> **What is known**
-> - Verified: the backup job got slower after the storage migration.
-> - Verified: the disk is 95% full.
-> - Inferred: the new compression setting of the migration causes the slowdown.
-> - Unknown: whether turning the setting off restores the old speed.
+> There are two options:
+>
+> - (a) Restore the quota override.
+> - (b) Move the spool to the data volume.
+>
+> Option (a) is the smallest change, but it hides the growth. Option (b) fixes the growth, and it needs a restart window.
+>
+> The work is done when:
+>
+> - a test covers a full spool with one job waiting, and:
+>   - the job is held until the spool has room.
+>   - the running export is not killed.
+> - `make check` passes.
 
-## Common mistakes
-
-| Mistake | Fix |
-|---|---|
-| If/else steps in one numbered list | One **If …:** block for each branch |
-| Done when written as actions ("Record the result.") | A condition ("The result is recorded.") |
-| A label dropped when a sentence is split | Repeat the label on each bullet |
-| "may" changed to "can", or "might cause" to "causes" | Keep the source's hedge |
-| A counter-clause dropped ("but the docs also say so") | Keep it in the bullet for the claim that it limits |
-| A synonym swapped in for variety | Qualify the word |
-| Telegraph style ("Disk full → upload stopped") | A whole sentence with a subject and a verb |
-| A project term "simplified" ("roll back" became "undo") | Keep the term |
-| A label that only your session knows ("see N3") | Explain it the first time, or link it |
+The findings and the options are parallel, so they are lists. The comparison of the options is reasoning, so it stays in sentences. The source has no headings and no steps, so the rewrite adds none.
