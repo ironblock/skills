@@ -81,7 +81,7 @@ def _sentence_findings(block, s):
         elif m.group(0).lower().startswith("as ") or nxt.lower() in ("the", "a", "an", "this", "that", "our", "your"):
             add("fix", "per", f'"{m.group(0)}": name the source in words ("as the design note says").')
         else:
-            add("fix", "per", f'"{m.group(0)}": write "for each {nxt}".')
+            add("fix", "per", f'"{m.group(0)}": write "for each {nxt}". If "per" means "as the {nxt} says", name the source in words.')
     for m in CODE_POSSESSIVE.finditer(t):
         if s.kind_of(HOLDER.match(m.group(1))) == "code":
             code = s.shown(m.group(1))

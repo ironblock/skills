@@ -17,8 +17,20 @@ When the text has steps, a test, or conditions for when work is done, read [refe
 
 In your own text:
 
-- Before you write, name the groups that will read the text. For each group, say what it knows and what it must do with the text.
-- Start with what every group needs: what happened or what was decided, and what you ask of the reader. Put the detail for one group after that.
+- Before you write, name the groups that will read the text, and what each group must do with it.
+- Find which terms every group knows:
+  1. If the user, a template or the project says who reads the text and which terms they know, use that.
+  2. Otherwise, if you can ask the user, ask before you write. List the terms that you want to use with no explanation, and ask which of them every reader knows.
+  3. Otherwise, treat only the common terms of the field as known.
+- In your reply, list the terms that you treated as known.
+- Start with what every group needs, in this order:
+  1. What happened or what was decided, and whether it is still a problem.
+  2. What you ask of each group. If you ask nothing of a group, say so.
+  3. The cause or the reason in one sentence, and how sure you are of it.
+- Write that start in words that every group knows. Say a stage, a service or a team in plain words, and put its name after: "the step that aligns the sensor clocks (`syncalign`)".
+- Put an identifier after the point, not before it. Write "The nightly load failed for 3 of 12 tables (run `r-0417`)", not "Run `r-0417`: the load failed".
+- Put the detail for one group after the start, under a label that names the group.
+- In a chat message, keep the start to about five lines, because many readers stop there. After the start, give only the evidence that a reader needs to trust the cause. Leave out the rest of your notes.
 - When a template or the project gives the headings, use those headings in that order.
 
 ## Sentences
@@ -84,6 +96,7 @@ These rules are for your own text. In a rewrite, the source decides how each cla
 - Mark a guess or an assumption in plain words, and say what it rests on: "The two timings suggest that the cache is cold."
 - State an open question as one: "It is not known whether a restart clears the queue."
 - For a fact that you checked, name the check: "`make check` passes at `4f2c1aa`."
+- A title and a first line follow these rules too. A short opening can say "The cause is confirmed" or "The cause is a guess", and the evidence comes after.
 
 ## Rewriting
 
@@ -119,6 +132,7 @@ Change the structure in these cases:
 1. Run the check.
    - Your own text: `python3 <this skill's folder>/check.py NEW.md`
    - A rewrite: `python3 <this skill's folder>/check.py OLD.md NEW.md`
+   - If the text is not Markdown, add its format: `--format slack` for a Slack message, or `--format jira` for Atlassian wiki markup.
    - If the check prints that it did not run, tell the user what it needs. Then check the text against Sentences and Words by reading. Do not say that the check passed.
 2. Do what each "fix" line says. If a long sentence must stay whole, name it in your reply.
 3. Read each "check" line and decide. A "check" line is a hint.

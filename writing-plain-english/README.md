@@ -11,6 +11,7 @@ python3 check.py NEW.md           # your own text
 python3 check.py OLD.md NEW.md    # a rewrite: also compares NEW with OLD
 python3 check.py --counts ...     # only the number of findings for each rule
 python3 check.py --json ...       # the findings and the sentence lengths as JSON
+python3 check.py --format slack ...   # the markup of the text: markdown (the default), slack or jira
 ```
 
 Each finding names its line and its fix. A `fix` finding is a rule that a pattern decides. A `check` finding is a hint.
@@ -18,6 +19,12 @@ Each finding names its line and its fix. A `fix` finding is a rule that a patter
 Exit status: 0 with no `fix` finding, 1 with one or more, and 2 when the check did not run.
 
 `--counts` prints no text of the document, so its output is safe to share when the document is not.
+
+### Formats
+
+Markdown is the default. `--format slack` reads Slack mrkdwn, and `--format jira` reads Atlassian wiki markup (Jira, Confluence). In both, a line break ends a line, so each line is its own block.
+
+Each format is one function in `plainlint/formats.py` that turns its text into Markdown and keeps the line numbers. To add a format, write that function and add it to `FORMATS`.
 
 ### What it needs
 
@@ -33,7 +40,7 @@ Python 3.10 or later, and the package `markdown-it-py`, which parses the Markdow
 - The 20-word limit for a step. A pattern cannot tell which sentence is a step.
 - Noun stacks, a passive with no actor, and "since" or "as" used for a reason. These need a part-of-speech tagger.
 - Idioms and phrasal verbs outside the short lists in `plainlint/words.py`. Add an entry when a real text shows the need.
-- Jira wiki markup. The check reads Markdown only.
+- Markup that it has no format for. A text in another markup is read as Markdown, so some findings will be wrong.
 
 ### Tests
 

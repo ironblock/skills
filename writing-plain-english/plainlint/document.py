@@ -3,11 +3,15 @@
 A code span or a quotation becomes a holder such as ⟦3⟧. A holder counts as one word
 (ASD-STE100 rules 8.5 to 8.7 count code, quoted text and a bracket aside as one word each),
 and no rule reads inside it. Block quotes and code blocks are not read at all.
+
+The text can be in another markup format: formats.py turns it into Markdown first.
 """
 import re
 from dataclasses import dataclass, field
 
 from markdown_it import MarkdownIt
+
+from . import formats
 
 HOLDER = re.compile("⟦(\\d+)⟧")
 QUOTATION = re.compile(r'"[^"\n]{1,400}"|“[^”\n]{1,400}”')
@@ -108,9 +112,11 @@ def _split(text):
     return out
 
 
-def parse(raw):
+def parse(raw, fmt="markdown"):
     doc = Document(raw=raw)
     body = FRONTMATTER.sub(lambda m: "\n" * m.group(0).count("\n"), raw, count=1)
+    body, linemap = formats.FORMATS[fmt](body)
+    line_of = (lambda i: linemap[min(i, len(linemap) - 1)]) if linemap else (lambda i: i + 1)
     tokens = MarkdownIt("commonmark").enable("table").parse(body)
     quote_depth, lists, context = 0, [], "paragraph"
     for i, t in enumerate(tokens):
@@ -133,11 +139,12 @@ def parse(raw):
             context = "item" if lists else "paragraph"
         elif t.type == "inline" and not quote_depth:
             text, held = _flatten(t, doc)
-            first = (t.map[0] if t.map else 0) + 1
-            sents = [Sentence(s, first + text[:at].count("\n"), held) for at, s in _split(text)]
+            top = t.map[0] if t.map else 0
+            first = line_of(top)
+            sents = [Sentence(s, line_of(top + text[:at].count("\n")), held) for at, s in _split(text)]
             kids = [c.type for c in t.children or [] if not (c.type == "text" and not c.content.strip())]
             bold = context == "paragraph" and len(kids) >= 3 and kids[0] == "strong_open" and kids[-1] == "strong_close" \
                 and kids.count("strong_open") == 1
-            if sents:
-                doc.blocks.append(Block(context, first, sents, bold_line=bold))
+            if sents:   # a line that is one bold phrase, such as "**Impact:**", works as a heading
+                doc.blocks.append(Block("heading" if bold else context, first, sents, bold_line=bold))
     return doc

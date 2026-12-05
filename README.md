@@ -12,7 +12,9 @@ The skill is for writing or rewriting text that a person will read without your 
 
 The skill was tuned on agent-written tickets and issues. A model rewrote each text with a draft of the skill. One judge compared each rewrite with its source. A second judge compared the rewrites of two drafts, for a reader of English as a second language.
 
-The first judge used this rule: a rewrite changes a text materially when a reader without the session would act or believe differently. A change in how sure the reader is also counts. The skill has no test yet on chat messages or on text for mixed readers.
+The first judge used this rule: a rewrite changes a text materially when a reader without the session would act or believe differently. A change in how sure the reader is also counts.
+
+A later test used invented chat summaries for mixed groups of readers. With the skill, the summaries had fewer writing faults. Reader models answered questions about them equally well with the skill and without it.
 
 To use it, copy the folder into your harness's skills directory.
 

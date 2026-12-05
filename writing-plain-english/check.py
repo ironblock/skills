@@ -9,6 +9,7 @@
     python3 check.py OLD.md NEW.md     # a rewrite: also compares NEW with OLD
     python3 check.py --counts ...      # only the number of findings for each rule, with no text of the document
     python3 check.py --json ...        # the findings and the sentence lengths as JSON
+    python3 check.py --format slack ...  # the markup of the text: markdown (the default), slack or jira
 
 Each finding names its line and its fix. A "fix" finding is a rule that a pattern
 decides. A "check" finding is a hint: read the sentence and decide.
@@ -28,7 +29,9 @@ import subprocess
 import sys
 import tempfile
 
-USAGE = "usage: check.py [--counts | --json] NEW.md\n       check.py [--counts | --json] OLD.md NEW.md"
+USAGE = ("usage: check.py [--format NAME] [--counts | --json] NEW.md\n"
+         "       check.py [--format NAME] [--counts | --json] OLD.md NEW.md\n"
+         "formats: {names}")
 DID_NOT_RUN = """check: did not run. It needs the Python package markdown-it-py, and it could not get it.
   With uv (https://docs.astral.sh/uv/):  uv run {me} ...
   With pip, in a virtual environment:    python3 -m venv .venv && .venv/bin/pip install markdown-it-py && .venv/bin/python {me} ...
@@ -59,12 +62,12 @@ def run_under_uv(argv):
     return None
 
 
-def report(paths, texts, mode):
+def report(paths, texts, mode, fmt="markdown"):
     from plainlint import compare, document, rules
-    new = document.parse(texts[-1])
+    new = document.parse(texts[-1], fmt)
     findings = rules.check(new)
     if len(paths) == 2:
-        findings += compare.check(document.parse(texts[0]), new)
+        findings += compare.check(document.parse(texts[0], fmt), new)
     findings.sort(key=lambda f: (f.level != "fix", f.line))
     fixes = sum(f.level == "fix" for f in findings)
     head = f"{paths[-1]}: {fixes} to fix, {len(findings) - fixes} to check"
@@ -91,10 +94,20 @@ def report(paths, texts, mode):
 
 
 def main(argv):
-    flags = [a for a in argv if a.startswith("--")]
-    paths = [a for a in argv if not a.startswith("--")]
-    if len(paths) not in (1, 2) or len(flags) > 1 or any(f not in ("--json", "--counts") for f in flags):
-        print(USAGE, file=sys.stderr)
+    from plainlint.formats import FORMATS   # this module needs no package
+    args, fmt = [], "markdown"
+    it = iter(argv)
+    for a in it:
+        if a == "--format":
+            fmt = next(it, "")
+        elif a.startswith("--format="):
+            fmt = a.split("=", 1)[1]
+        else:
+            args.append(a)
+    flags = [a for a in args if a.startswith("--")]
+    paths = [a for a in args if not a.startswith("--")]
+    if len(paths) not in (1, 2) or len(flags) > 1 or any(f not in ("--json", "--counts") for f in flags) or fmt not in FORMATS:
+        print(USAGE.format(names=", ".join(FORMATS)), file=sys.stderr)
         return 2
     try:
         import markdown_it  # noqa: F401
@@ -105,7 +118,7 @@ def main(argv):
             return 2
         return status
     texts = [read(p) for p in paths]
-    status = 2 if None in texts else report(paths, texts, flags[0][2:] if flags else "text")
+    status = 2 if None in texts else report(paths, texts, flags[0][2:] if flags else "text", fmt)
     if os.environ.get(STATUS_FILE):
         with open(os.environ[STATUS_FILE], "w") as f:
             f.write(str(status))

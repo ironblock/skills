@@ -165,6 +165,38 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(d["sentence_lengths"], [4, 4])
         self.assertEqual(d["findings"][0]["rule"], "contraction")
 
+    def test_slack_text_has_one_block_for_each_line(self):
+        import json
+        text = "*Status:*\n:red_circle: The job stopped at 04:31\nThe retry passed.\n• The data is complete.\n"
+        plain = json.loads(self.run_check(text, flags=["--json"]).stdout)
+        slack = json.loads(self.run_check(text, flags=["--format", "slack", "--json"]).stdout)
+        self.assertEqual(len(plain["sentence_lengths"]), 1)       # Markdown joins the lines of a paragraph
+        self.assertEqual(slack["sentence_lengths"], [6, 3, 4])    # the label line is a heading
+
+    def test_a_finding_in_slack_text_names_the_line_of_the_text(self):
+        out = self.run_check("The job stopped.\nThe retry passed.\nThe job isn't running.", flags=["--format=slack"]).stdout
+        self.assertRegex(out, r"fix +L3 +contraction")
+
+    def test_slack_marks(self):
+        out = self.run_check("See <https://example.com/run|the run page>; it is *not* done.\n```\na; b\n```", flags=["--format", "slack"]).stdout
+        self.assertEqual(out.count("semicolon"), 1)               # the code block is not read
+        self.assertNotIn("example.com", out)
+
+    def test_jira_text(self):
+        import json
+        text = ("h2. Cause\n\nThe job *isn't* running.\nThe value of {{max_jobs}} is 5.\n"
+                "{code:java}\nint a; int b;\n{code}\n* The disk is full.\n** The spool is on that disk.\n"
+                "# Restart the job.\n||Name||State||\n|spool|full|\n[the run|https://example.com/run]\n")
+        d = json.loads(self.run_check(text, flags=["--format", "jira", "--json"]).stdout)
+        rules = [(f["rule"], f["line"]) for f in d["findings"]]
+        self.assertEqual(rules, [("contraction", 3)])             # no semicolon finding from the code block
+        self.assertEqual(d["sentence_lengths"], [4, 6, 4, 6, 3, 2])   # the two sentences, the three list items, the link
+
+    def test_an_unknown_format_is_a_usage_error(self):
+        out = self.run_check("The text is plain.", flags=["--format", "bbcode"])
+        self.assertEqual(out.returncode, 2)
+        self.assertIn("formats: markdown, slack, jira", out.stderr)
+
     def bare(self, path):
         """Run check.py with a Python that cannot import markdown-it-py (-S: no site-packages)."""
         with tempfile.TemporaryDirectory() as d:
