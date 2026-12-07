@@ -46,14 +46,15 @@ PRONOUN_START = re.compile(
     LEAD + r"([Ii]t|[Tt]his|[Tt]hat|[Tt]hese|[Tt]hose|[Tt]hey)\s+(is|was|are|were|has|have|had|will|can|could|may|might|must"
     r"|should|does|did|means|shows|makes|gives|needs|keeps|holds|lets|happens|works|fails|causes|leaves|adds|removes|changes)\b")
 DUMMY_IT = re.compile(LEAD + r"[Ii]t\s+(?:is|was)\s+(?:not\s+)?(?:known|possible|likely|unlikely|unclear|clear|true|important"
-                      r"|necessary|safe|easy|hard|time|better|enough)\b")
+                      r"|necessary|safe|easy|hard|time|better|enough|confirmed|verified|tested|proven|certain|sure|obvious|expected"
+                      r"|unknown)\b")
 # Not an item of a list ("dev, staging and production"): the word after the -ing word is not "and" or "or", and no comma.
 ING_CLAUSE = re.compile(r",\s+(?:(?:thereby|thus|hence)\s+)?(?!including\b|according\b|following\b|using\b|depending\b"
                         r"|assuming\b|starting\b|during\b|nothing\b|anything\b|something\b|everything\b)([a-z]+ing)\b"
                         r"(?!,|\s+(?:and|or)\b)")
 REF_VERBS = "discussed|mentioned|noted|described|agreed|shown|stated|explained|outlined"
 SESSION_REF = re.compile(r"\b(?:as\s+(?:" + REF_VERBS + r")|(?:the|see|listed|" + REF_VERBS + r")\s+(?:\w+\s+)?"
-                         r"(?:above|below|earlier)\b(?!\s+[~≈$€£¥+-]?\d)"   # not before a number: "the heap below 4 GB"
+                         r"(?:(?:above|below)\b(?!\s+[~≈$€£¥+-]?\d)|earlier\b)"   # "above" or "below" before a number is a comparison: "the heap below 4 GB"
                          r"|the\s+former|the\s+latter|aforementioned)\b", re.I)
 PHRASAL = re.compile(r"\b(?:" + _alt(words.PHRASAL) + r")\b", re.I)
 IDIOM = re.compile(r"\b(?:" + _alt(words.IDIOMS, r"[\s-]+") + r")s?\b", re.I)

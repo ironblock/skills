@@ -19,7 +19,7 @@ from . import formats
 
 HOLDER = re.compile("⟦(\\d+)⟧")
 QUOTATION = re.compile(r'"[^"]{1,400}"|“[^”]{1,400}”')    # a quotation can wrap over a line break
-ASIDE = re.compile(r"\([^()]{1,400}\)")
+ASIDE = re.compile(r"(?<!\w)\([^()]{1,400}\)")   # not a suffix such as "worker(s)"
 FRONTMATTER = re.compile(r"\A---[ \t]*\n[\w-]+[ \t]*:.*?\n---[ \t]*(?:\n|\Z)", re.S)   # its first line is a YAML key
 # The end of a sentence: an end mark, or a quotation that ends with one. A footnote mark can follow it.
 SENTENCE_END = re.compile(r"(?:[.!?…][\"”’')\]]*|⟦(\d+)⟧)(?:\[\^[^\]\s]+\])?\s+")
@@ -39,7 +39,7 @@ URL = re.compile("https?://(?:\x02[*_]{1,3}\x03|\\([^\\s()<>\"\x00-\x05]*\\)|[^\
 EMPHASIS = re.compile("\x02([*_]{1,3})\x03")   # the marks of an emphasis: a bare URL can hold them, as in __init__.py
 LINK_OPEN, LINK_CLOSE, BREAK = "\x04", "\x05", "\x00"
 TASK = re.compile(r"\A\[[ xX]\][ \t]+")
-PHRASE_WORDS = 10   # a bold line with more words, or with two sentences, is not a heading: the length rules read it
+PHRASE_WORDS = 25   # a bold line with more words than a sentence may have, or with two sentences, is not a heading: the length rules read it
 HREF = re.compile(r"""\bhref\s*=\s*["']([^"']*)["']""", re.I)
 HTML_CODE = re.compile(r"<(code|kbd|samp|tt)\b[^>]*>", re.I)
 HTML_SKIP = re.compile(r"<!--.*?-->|<(pre|script|style|textarea|blockquote|code|kbd|samp|tt)\b[^>]*>(.*?)</\1\s*>",
