@@ -113,8 +113,23 @@ def slack(raw):
     return _separate(lines)
 
 
-# A {code} or {noformat} tag, or {quote}. A code macro that ends on the same line ("one") stays in the text.
-JIRA_TAG = re.compile(r"\{(?P<name>code|noformat)(?::[^}]*)?\}(?P<one>.+?\{(?P=name)\})?|\{quote\}")
+# A {code} or {noformat} tag, {quote}, or the tag of a panel. A code macro that ends on the same line ("one") stays in
+# the text, and so does a tag in {{monospace}}.
+JIRA_TAG = re.compile(r"\{\{.+?\}\}|\{(?P<name>code|noformat)(?::[^}]*)?\}(?P<one>.+?\{(?P=name)\})?|\{quote\}"
+                      r"|\{(?P<panel>panel|info|note|tip|warning)(?::(?P<params>[^}\n]*))?\}")
+# Jira shows each emoticon as an icon. So each one becomes an emoji, which is not a word and has no marks.
+JIRA_EMOTICONS = {
+    ":)": "🙂", ":(": "🙁", ":P": "😛", ":p": "😛", ":D": "😀", ";)": "😉", "(y)": "👍", "(n)": "👎", "(i)": "🛈",
+    "(/)": "✅", "(x)": "❌", "(!)": "⚠", "(+)": "➕", "(-)": "➖", "(?)": "❓", "(on)": "💡", "(off)": "💡",
+    "(*)": "⭐", "(*r)": "⭐", "(*g)": "⭐", "(*b)": "⭐", "(*y)": "⭐", "(flag)": "🚩", "(flagoff)": "🏳",
+}
+# Not after a letter, a digit or a slash, and not before one: "f(x)", "/a/(x)/b" and "10:D" stay as written.
+JIRA_EMOTICON = re.compile(r"(?<![\w:;/])(?:" + "|".join(map(re.escape, sorted(JIRA_EMOTICONS, key=len, reverse=True)))
+                           + r")(?![\w/])")
+# A reader takes (?) or (!) after a word as the end of a sentence, so there it becomes an end mark.
+JIRA_END_EMOTICONS = {"(?)": "?", "(!)": "\\!"}    # "\!", so that "(!)[" does not start a Markdown image
+# The target of a link, as in [text|https://…], or a bare URL. Jira shows no icon in it.
+JIRA_TARGET = re.compile(r"(?<=\[)[^|\]\n]*\|(?P<target>[^\]\s|]+)|https?://[^\s\]|]+")
 JIRA_LIST = re.compile(r"^([*#]+|-)\s+(.*)$")
 JIRA_INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)"           # a Markdown code span, as written
                               r"|\{\{(.+?)\}\}"                                # {{monospace}}
@@ -144,6 +159,29 @@ def _jira_text(line):
     if line[0].isdigit():                    # "1. " starts a list: escape the point
         return line[:m.end()] + "\\" + line[m.end():]
     return "\\" + line
+
+
+def _jira_emoticons(text, after_word=False):
+    """The text with each emoticon as the icon that Jira shows. An emoticon in a link target or a URL stays as written.
+    A (?) or (!) after a word on its line becomes an end mark. after_word: a word, such as code, comes before the text."""
+    kept = [m.span("target") if m.group("target") else m.span() for m in JIRA_TARGET.finditer(text)]
+
+    def icon(m):
+        if any(a <= m.start() < b for a, b in kept):
+            return m.group(0)
+        lines = text[:m.start()].split("\\\\")          # \\ is a line break
+        word = re.search(r"[^\W_]", JIRA_EMOTICON.sub("", lines[-1])) or (after_word and len(lines) == 1)
+        return JIRA_END_EMOTICONS[m.group(0)] if word and m.group(0) in JIRA_END_EMOTICONS else JIRA_EMOTICONS[m.group(0)]
+    return JIRA_EMOTICON.sub(icon, text)
+
+
+def _jira_title(params):
+    """The title of a panel, from its parameters: "title=Root cause|borderStyle=dashed" gives "Root cause"."""
+    for param in (params or "").split("|"):
+        key, _, value = param.partition("=")
+        if key.strip().lower() == "title" and value.strip():
+            return value.strip()
+    return ""
 
 
 def _jira_cells(row):
@@ -176,9 +214,12 @@ def _jira_blocks(lines):
 
 def jira(raw):
     """Atlassian wiki markup (Jira, Confluence): h1. to h6., *bold*, ~subscript~, {{code}}, {code} and {noformat}
-    blocks, {quote}, bq., lists with *, # and -, [text|url], \\\\ for a line break, and tables with || and |."""
-    def marks(text):
-        text = re.sub(r"\{color[^}]*\}", "", text).replace("\\\\", "\n")    # \\ is a line break
+    blocks, {quote}, bq., lists with *, # and -, [text|url], \\\\ for a line break, and tables with || and |.
+    The text in a {panel}, {info}, {note}, {tip} or {warning} box is read, and its title is a heading. {color} and
+    {anchor} show no text, and an emoticon such as (/) is an icon. A (?) or (!) after a word ends a sentence."""
+    def marks(text, after_word=False):
+        text = _jira_emoticons(text, after_word)
+        text = re.sub(r"\{color[^}]*\}|\{anchor:[^}\n]*\}", "", text).replace("\\\\", "\n")    # \\ is a line break
         text = re.sub(r"\[~([^\]\n]+)\]", r"@\1", text)
         text = re.sub(r"(?<![~/])~(\w+)~(?!~)", r"\1", text)                  # ~subscript~, as in CO~2~
         text = re.sub(r"\[([^|\]\n]+)\|([^\]\s|]+)(?:\|[^\]\n]*)?\]", r"[\1](\2)", text)
@@ -193,9 +234,9 @@ def jira(raw):
                 code = m.group(0)
             else:
                 code = _jira_span(m.group(3) if m.group(3) is not None else m.group(5).strip())
-            parts += [marks(text[at:m.start()]), code]
+            parts += [marks(text[at:m.start()], at > 0), code]
             at = m.end()
-        return "".join(parts) + marks(text[at:])
+        return "".join(parts) + marks(text[at:], at > 0)
 
     out, lists, table = [], [], []       # lists: the Jira depth of each open list item
     code, code_lines, code_start, quote, groups = None, [], 0, False, 0
@@ -275,7 +316,8 @@ def jira(raw):
                     code_lines.append((rest[:m.start()], n))
                 end_code(n)
             else:
-                m = next((t for t in JIRA_TAG.finditer(rest) if not t.group("one")), None)
+                m = next((t for t in JIRA_TAG.finditer(rest) if t.group(0) == "{quote}" or t.group("panel")
+                          or (t.group("name") and not t.group("one"))), None)
                 if not m or rest[:m.start()].strip():
                     text_line(rest[:m.start()] if m else rest, n)
                 if not m:
@@ -284,6 +326,10 @@ def jira(raw):
                 lists.clear()
                 if m.group("name"):
                     code, code_lines, code_start = m.group("name"), [], n
+                elif m.group("panel"):
+                    title = _jira_title(m.group("params"))
+                    if title:
+                        emit("###### " + inline(title).replace("\n", " "), n)
                 else:
                     quote = not quote
             rest = rest[m.end():]           # the text after a tag is read like a line of its own

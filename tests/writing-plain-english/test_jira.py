@@ -85,6 +85,76 @@ class Quotes(unittest.TestCase):
 
 
 @unittest.skipUnless(document, "needs markdown-it-py")
+class Macros(unittest.TestCase):
+    def test_the_title_of_a_panel_is_a_heading_and_its_tags_are_not_text(self):
+        for tag in ("{panel:title=Root cause|borderStyle=dashed}", "{info:title=Root cause}"):
+            with self.subTest(tag=tag):
+                close = tag[:tag.index(":")] + "}"
+                doc = document.parse(f"{tag}\nThe spool disk was full.\n{close}\nThe export job isn't done.\n", "jira")
+                self.assertEqual([(b.kind, b.line, b.text()) for b in doc.blocks],
+                                 [("heading", 1, "Root cause"), ("paragraph", 2, "The spool disk was full."),
+                                  ("paragraph", 4, "The export job isn't done.")])
+
+    def test_a_panel_on_one_line_keeps_only_its_text(self):
+        doc = document.parse("{panel}The spool disk was full; the job stopped.{panel}\n", "jira")
+        self.assertEqual([b.text() for b in doc.blocks], ["The spool disk was full; the job stopped."])
+        self.assertEqual(found("{panel}The spool disk was full; the job stopped.{panel}\n"), [("fix", "semicolon", 1)])
+
+    def test_an_anchor_and_a_color_show_no_text(self):
+        doc = document.parse("{anchor:cause}The {color:red}spool disk{color} was full.\n", "jira")
+        self.assertEqual(doc.blocks[0].text(), "The spool disk was full.")
+
+    def test_a_tag_in_monospace_is_code(self):
+        text = "Use {{ {quote} }} to quote a log; Jira shows the log as written.\nThe export job isn't done.\n"
+        self.assertEqual(found(text), [("fix", "semicolon", 1), ("fix", "contraction", 2)])
+
+
+@unittest.skipUnless(document, "needs markdown-it-py")
+class Emoticons(unittest.TestCase):
+    def test_an_emoticon_is_an_icon_and_not_an_aside_a_sentence_or_a_semicolon(self):
+        cases = {
+            "(x) The import job failed (disk full).\n": "asides",
+            "(!) The disk is full. The job failed. Retry it. Page the owner.\n": "long-paragraph",
+            "The fix shipped ;) and the job ran.\n": "semicolon",
+        }
+        for text, rule in cases.items():
+            with self.subTest(text=text):
+                self.assertNotIn(rule, [r for _, r, _ in found(text)])
+        doc = document.parse("(/) The export job ran.\n(*) The import job ran.\n", "jira")
+        self.assertEqual([b.text() for b in doc.blocks], ["✅ The export job ran.", "⭐ The import job ran."])
+        self.assertEqual([s.words() for _, s in doc.sentences()], [4, 4])   # an icon is not a word
+
+    def test_brackets_after_a_word_in_a_link_or_in_code_stay(self):
+        doc = document.parse("The function f(x) reads [the log|https://example.test/a/(x)/b]. Run {{a(x) ;)}} now.\n", "jira")
+        self.assertEqual(doc.blocks[0].text(), "The function f(x) reads the log. Run `a(x) ;)` now.")
+        self.assertEqual(doc.links, ["https://example.test/a/(x)/b"])
+
+    def test_an_emoticon_in_a_link_target_or_a_url_stays_as_written(self):
+        old = ("Open [the dashboard|https://example.test/d?flag=(on)] to see the jobs.\n"
+               "See also https://example.test/q?mode=(*r) for the queue.\n")
+        self.assertEqual(document.parse(old, "jira").links, ["https://example.test/d?flag=(on)", "https://example.test/q?mode=(*r)"])
+        new = old.replace("(on)", "(off)").replace("(*r)", "(*g)")    # each pair shows the same icon
+        self.assertEqual([r for _, r, _ in diff(old, new)], ["missing-link", "missing-link"])
+        self.assertEqual(diff("See [the log|https://example.test/runs/build-(x)] now.\n", "See the log now.\n"),
+                         [("fix", "missing-link", "<https://example.test/runs/build-(x)> is in the source and not in the rewrite. Put it back.")])
+        doc = document.parse("Open [(x) the failed build|https://example.test/b] now.\n", "jira")
+        self.assertEqual(doc.blocks[0].text(), "Open ❌ the failed build now.")   # the text of a link is not its target
+
+    def test_a_question_or_a_warning_after_a_word_ends_a_sentence(self):
+        def lengths(text):
+            return [s.words() for _, s in document.parse(text, "jira").sentences()]
+        text = ("Did the export job finish before the backup started (?) "
+                "The import job ran at 02:00 and wrote the log to the spool disk before the retry.\n")
+        self.assertEqual(lengths(text), [9, 17])
+        self.assertEqual(found(text), [])
+        self.assertEqual(lengths("Run {{make}} (?) Then read the log.\n"), [2, 4])   # code is a word
+        self.assertEqual(lengths("The disk is full (!) and the job stopped.\n"), [8])
+        self.assertEqual(lengths("The job failed. \\\\ (!) Retry the job.\n"), [3, 3])  # after a line break, it is an icon
+        doc = document.parse("The job failed (!)[the log|https://example.test/log] has it.\n", "jira")
+        self.assertEqual(doc.links, ["https://example.test/log"])   # "(!)[" does not start an image
+
+
+@unittest.skipUnless(document, "needs markdown-it-py")
 class Tables(unittest.TestCase):
     def test_a_pipe_in_a_link_an_image_or_code_does_not_end_a_cell(self):
         cases = {

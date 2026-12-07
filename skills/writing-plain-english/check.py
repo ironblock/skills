@@ -103,13 +103,15 @@ def report(paths, texts, mode, fmt="markdown"):
     new = document.parse(texts[-1], fmt)
     if len(paths) == 2:
         old = document.parse(texts[0], fmt)
-        findings = compare.kept_latin(old, new) + compare.check(old, new)
+        findings = compare.kept_latin(old, new) + compare.check(old, new) + rules.not_read(old, " of the source")
     else:
         findings = rules.check(new)
+    findings += rules.not_read(new)
     findings.sort(key=lambda f: (f.level != "fix", f.line))
     fixes = sum(f.level == "fix" for f in findings)
     head = f"{paths[-1]}: {fixes} to fix, {len(findings) - fixes} to check"
     lengths = [s.words() for _, s in new.sentences("paragraph", "item")]
+    count_words = compare._words   # the count of the "longer" finding, so the two counts agree
     if mode == "json":
         data = {"file": paths[-1], "fix": fixes, "check": len(findings) - fixes, "sentence_lengths": lengths,
                 "findings": [f.__dict__ for f in findings]}
@@ -119,10 +121,10 @@ def report(paths, texts, mode, fmt="markdown"):
         except (UnicodeEncodeError, LookupError):     # the output cannot hold a character: write it as a JSON escape
             out = [json.dumps(data, indent=1)]
     elif mode == "counts":
-        out = [f"{head}; {len(texts[-1].split())} words, {len(lengths)} sentences, "
+        out = [f"{head}; {count_words(new.raw)} words, {len(lengths)} sentences, "
                f"median sentence {statistics.median(lengths) if lengths else 0:g} words"]
         if len(paths) == 2:
-            out.append(f"source: {len(texts[0].split())} words")
+            out.append(f"source: {count_words(old.raw)} words")
         counts = {}
         for f in findings:
             counts[(f.level, f.rule)] = counts.get((f.level, f.rule), 0) + 1

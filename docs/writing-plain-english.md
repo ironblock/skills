@@ -24,6 +24,8 @@ Exit status: 0 with no `fix` finding, 1 with one or more, and 2 when the check d
 
 `--counts` prints only the numbers, and no text of the document.
 
+It counts the words of the text as written, as the `longer` finding of a rewrite does. So a code block, a URL or a Jira tag counts too. A mark with no letter or digit, such as a list mark or a table rule, is not a word. The median sentence length counts only the words of the prose.
+
 ### The comparison of a rewrite with its source
 
 The check matches each sentence of the rewrite to the sentence of the source that has most of its words. A word that many sentences have counts for less. A sentence of the rewrite with less than half of its words in one sentence of the source has no match.
@@ -56,6 +58,14 @@ In these forms, "so" is still a link word:
 ### Formats
 
 Markdown is the default. `--format slack` reads Slack mrkdwn, and `--format jira` reads Atlassian wiki markup (Jira, Confluence). In both, each line is its own block.
+
+A bold label on a line of its own is a heading. An emoji or a colon can come before or after the bold text, as in `🚨 *Impact*` or `*Status*:`. The heading keeps the words of the label and not the emoji.
+
+In Markdown, a label and a line of text right under it, with no blank line between them, are one paragraph. Only a bold title with no colon and no emoji, such as `**What happened**`, is a heading there.
+
+In Jira text, the title of a `{panel}` is a heading, and the text in the panel is read. `{color}` and `{anchor}` show no text. An emoticon such as `(/)` or `;)` is an icon, as Jira shows it. So in a sentence, it is not a word, an aside or a semicolon.
+
+In Jira text, a `(?)` or `(!)` after a word ends a sentence, as a question mark or an exclamation mark does. In a link target or a URL, an emoticon stays as written.
 
 Each format is one function in `plainlint/formats.py` that turns its text into Markdown and keeps the line numbers. To add a format, write that function and add it to `FORMATS`.
 
@@ -98,6 +108,10 @@ The check finds only what a pattern can find. This list names each rule that onl
 
 The check has a format only for Markdown, Slack and Jira. The check reads a text in any other markup as Markdown, so some findings will be wrong.
 
+In Jira text, the check knows only the macros `{code}`, `{noformat}`, `{quote}`, `{panel}`, `{info}`, `{note}`, `{tip}`, `{warning}`, `{color}` and `{anchor}`. It reads any other macro, such as `{expand}` or `{status}`, as text.
+
+The check reads a list of up to 49 levels. In a deeper list, the check does not read the lines from the item that is too deep to the end of the text. A `not-read` hint names those lines. When the list is in a block quote, the check reads the text after the quote.
+
 ### Known bugs
 
 - A sentence that starts with a lowercase name, such as `npm` or `jq`. The check cannot tell it from a sentence that goes on after an abbreviation, so it joins the two sentences.
@@ -113,6 +127,7 @@ The check has a format only for Markdown, Slack and Jira. The check reads a text
 - In the comparison, "so" after a form of "be" with no "that" after it does not count as a link word. So a new "so" in `The job is so slow it fails` gives no finding.
 - In the comparison, "as" that becomes "because", or an arrow that becomes "so", in another place of the sentence. An example is `The upload stopped, as the disk was full.` that becomes `The disk was full, so the upload stopped.` The check reports a new link word, but the claim is the same.
 - In the comparison, a number that the rewrite moves into a block quote. The check reports the number as missing, and gives the line of the rewrite of its source sentence.
+- A run of more than 25 initials with full stops, as in `A.B.C.`, ends a sentence. The check looks for an abbreviation only in the 50 characters before a full stop.
 
 ### Tests
 

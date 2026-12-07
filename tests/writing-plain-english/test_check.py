@@ -168,6 +168,24 @@ class CommandLine(unittest.TestCase):
         self.assertNotIn("secret", out.replace("0.md", ""))
         self.assertNotIn("isn't", out)
 
+    def test_counts_give_the_word_counts_of_the_longer_finding(self):
+        old = "# Export job\n\nThe export job failed at 02:00. The disk was full.\n"
+        new = ("# Export job\n\n| Step | State |\n|------|-------|\n| export | failed |\n\n"
+               "- The export job failed at 02:00.\n- The disk was full.\n\n```bash\ndf -h /var/spool\n```\n")
+        self.assertRegex(self.run_check(old, new).stdout, r"longer +20 words, and the source has 12 ")
+        out = self.run_check(old, new, flags=["--counts"]).stdout
+        self.assertIn("; 20 words, 2 sentences", out)     # a list mark, a table rule or a fence is not a word
+        self.assertIn("source: 12 words", out)
+
+    def test_a_list_too_deep_to_read_gives_a_check_finding(self):
+        levels = document.MAX_NESTING // 2 + 1
+        deep = "\n".join("  " * d + "- The worker is ready." for d in range(levels)) + "\n\nThe job isn't done.\n"
+        own = self.run_check(deep)
+        self.assertEqual(own.returncode, 0)    # the contraction after the list is not read
+        self.assertRegex(own.stdout, rf"check +L{levels - 1} +not-read +The check did not read lines {levels - 1} to {levels + 2}, ")
+        rewrite = self.run_check(deep, "The worker is ready.\n")
+        self.assertIn(f"did not read lines {levels - 1} to {levels + 2} of the source,", rewrite.stdout)
+
     def test_json_has_the_findings_and_the_sentence_lengths(self):
         import json
         d = json.loads(self.run_check("The job isn't running. The limit is low.", flags=["--json"]).stdout)

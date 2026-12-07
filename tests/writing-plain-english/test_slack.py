@@ -69,6 +69,22 @@ class Lines(unittest.TestCase):
         self.assertTrue(parse(text).blocks[0].text().startswith("# of rows"))
         self.assertEqual(parse("• # of rows is 12.").blocks[0].kind, "item")
 
+    def test_a_label_on_its_own_line_is_a_heading(self):
+        for label in ("*Status:*", "*Status*:", ":rotating_light: *Impact*", "🚨 *Impact:*", "*Impact* :warning:"):
+            with self.subTest(label=label):
+                doc = parse(f"{label}\nThe export job failed at 02:00.\n")
+                self.assertEqual([b.kind for b in doc.blocks], ["heading", "paragraph"])
+                self.assertEqual([s.words() for _, s in doc.sentences("paragraph", "item")], [6])
+        self.assertEqual([b.kind for b in parse("*Status*: open\n*Owner:* <@U024BE7LR>\n").blocks], ["paragraph"] * 2)
+
+    def test_an_emoji_around_a_label_does_not_make_a_new_heading(self):
+        body = "\nThe export job failed at 02:00.\n"
+        for label in (":rotating_light: *Impact*", "🚨 *Impact:*", "*Impact* :warning:"):
+            with self.subTest(label=label):
+                self.assertEqual(parse(label + body).blocks[0].text().rstrip(":"), "Impact")
+                self.assertEqual(diff("*Impact:*" + body, label + body), [])
+                self.assertEqual(diff(label + body, "*Impact:*" + body), [])
+
     def test_lines_that_start_with_a_pipe_are_lines_of_text(self):
         text = "*Job status*\n| job | state |\n| export | failed; it isn't retried |\n| import | done |\nThe export isn't retried.\n"
         self.assertEqual(found(text), [("semicolon", 3), ("contraction", 3), ("contraction", 5)])

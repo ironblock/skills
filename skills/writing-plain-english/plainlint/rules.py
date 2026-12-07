@@ -329,6 +329,15 @@ def each(doc):
     return out
 
 
+def not_read(doc, whose=""):
+    """A finding for each part of the text that the parser did not read, because a list there is nested too deep.
+    whose names the text when it is not the text that the line numbers count, such as the source of a rewrite."""
+    return [Finding("check", 0 if whose else first, "not-read",
+                    f"The check did not read lines {first} to {last}{whose}, because a list there has too many levels. "
+                    f"Read those lines yourself, or give the list fewer levels.")
+            for first, last in doc.unread]
+
+
 def unique(findings):
     """The findings with each line, rule and text once."""
     seen, out = set(), []
