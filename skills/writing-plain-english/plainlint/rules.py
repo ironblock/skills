@@ -42,6 +42,9 @@ CONTRACTION = re.compile(r"\b[A-Za-z]+(?:n['’]t|['’](?:re|ve|ll|d|m))\b"
                          r"|\b(?:it|that|there|here|what|who|where|when|why|how|he|she|let(?!['’]s\s+(?-i:Encrypt)\b))['’]s\b", re.I)
 QUESTION_LEAD = re.compile(OPENING.pattern + r"(?:(?:So|But|And|Then|Or),?\s+)?")   # what can come before "Isn't" in a question
 QUESTION_END = re.compile(r"\?[\"”’')\]]*$")
+WH_LEAD = re.compile(QUESTION_LEAD.pattern + r"(?i:" + "|".join(words.WH) + r")\s+")      # "Why isn't the job running?"
+CLAUSE_LEAD = re.compile(r"(?:,|\s(?:and|or|but))\s+$")   # "If it fails, doesn't it retry?"
+TAG_LEAD = re.compile(r",\s+(?:(?:and|or)\s+)?$")         # "The job is running, isn't it?"
 # The last full stop can be missing ("e.g SQS", "etc and"). With no full stop, "eg", "ie", "etc" and "vs" match only in
 # small letters, because "VS Code" and "Visual Studio (VS)" are names.
 LATIN = re.compile(r"(?<![\w./])(?:e\.g\.?|i\.e\.?|etc\.|cf\.|viz\.|(?-i:(?:eg|ie|etc|vs)\.?|(?:Eg|Ie|Vs)\.))(?![\w/])", re.I)
@@ -89,17 +92,37 @@ def _expand(c, after=""):
     return None
 
 
-def _negative_question(t, m):
-    """The word for the negative contraction m when it starts the question t: "Isn't the job running?" gives "Is".
-    "" when no one word fits, and None when t is not such a question."""
-    c = m.group(0)
+def _question_fix(t, m):
+    """The fix for the negative contraction m in the question t, as (True when the fix takes out the "not", the fix).
+    None when the usual fix applies ("is not"). A subject must come right after m: with no subject, as in
+    "Can't sign in?" or "Don't merge this, OK?", the question has no "not" to take out without a change of meaning."""
+    c, rest = m.group(0), t[m.end():]
     low = c.lower().replace("’", "'")
-    if not low.endswith("n't") or not QUESTION_LEAD.fullmatch(t, 0, m.start()) or not QUESTION_END.search(t):
+    subject = re.match(r"\s+([A-Za-z]+)", rest)
+    if not low.endswith("n't") or not QUESTION_END.search(t) or not subject or subject.group(1).lower() not in words.SUBJECTS:
         return None
     word = words.POSITIVE[low] if low in words.POSITIVE else low[:-3]
+    word = word and (word[0].upper() + word[1:] if c[0].isupper() else word)
+    before = t[:m.start()]
+    if QUESTION_LEAD.fullmatch(before):   # the Words table of SKILL.md: "Isn't the job running?" becomes "Is the job running?"
+        return True, (f'write "{word}", with no "not" in the question' if word else 'write the question with no "not"') + \
+            ' ("Is the job running?")'
     if not word:
-        return ""
-    return word[0].upper() + word[1:] if c[0].isupper() else word
+        return None
+    if WH_LEAD.fullmatch(before):   # with no "not", "Why isn't the job running?" asks the opposite
+        return False, f'write "{word}", and put "not" after the subject ("Why is the job not running?")'
+    if TAG_LEAD.search(before) and re.fullmatch(r"\s+[A-Za-z]+" + QUESTION_END.pattern, rest):
+        tag = _flat(c + rest[:subject.end()])
+        return True, f'write the question with no "{tag}" at the end ("Is the job running?")'
+    if CLAUSE_LEAD.search(before) and (low not in words.BE or subject.group(1).lower() in words.PRONOUNS):
+        return True, f'write "{word}", with no "not" in the question ("Is the job running?")'
+    return None
+
+
+def dropped_negations(t):
+    """The number of negative contractions in the sentence t whose fix takes out the "not". The comparison of a rewrite
+    with its source does not count them, so it does not ask for a "not" that this fix took out."""
+    return sum(1 for m in CONTRACTION.finditer(t) if (fix := _question_fix(t, m)) and fix[0])
 
 
 def _capital(word):
@@ -107,10 +130,18 @@ def _capital(word):
 
 
 def _name(ws):
-    """True when the words ws can be the name of a menu item: 1 to 3 words, a capital letter first, and no verb."""
+    """True when the words ws can be the name of a menu item: 1 to 3 words, a capital letter first, no verb and no number."""
     def verb(w):
         return w.islower() and (w in words.VERBS or (w.endswith("ed") and not w.endswith("eed")))
-    return 1 <= len(ws) <= 3 and _capital(ws[0]) and not any(map(verb, ws))
+
+    def number(w):
+        return w[0].isdigit() or re.fullmatch(r"[A-Za-z]\d+", w) is not None   # "18", "3.12", "V1", "Q3"
+    return 1 <= len(ws) <= 3 and _capital(ws[0]) and not any(map(verb, ws)) and not any(map(number, ws))
+
+
+def _name_ends(w):
+    """True when a name after an arrow ends before the word w."""
+    return w in words.MENU_JOINS or w in words.VERBS or w in words.PRONOUNS or w == "I" or w in words.MENU_PLACES
 
 
 def _name_before(text, at):
@@ -131,19 +162,30 @@ def _name_before(text, at):
 
 def _name_after(text, at):
     """The end of the name at the start of text, or None. The name ends at a mark, at the end of text, or before a word
-    such as "and". at is the place of text in the sentence."""
+    such as "and" or "is". With no end, the name is its first word. at is the place of text in the sentence."""
     m = FIRST_WORDS.match(text)
     ws = list(MENU_WORDS.finditer(m.group(0))) if m else []
     for k in range(1, min(len(ws), 3) + 1):
-        if k == len(ws) or ws[k].group(0) in words.MENU_JOINS:
+        if k == len(ws) or _name_ends(ws[k].group(0)):
             return at + ws[k - 1].end() if _name([w.group(0) for w in ws[:k]]) else None
-    return None
+    return at + ws[0].end() if ws and _name([ws[0].group(0)]) else None   # "Settings → Billing lists each invoice."
+
+
+MENU_LEAD = re.compile(r"\b(?:" + _alt(words.MENU_BEFORE) + r")(?:\s+the)?[\s(\[\"“‘']+$", re.I)
+
+
+def _menu_sign(t, start, end, first):
+    """True when the text shows that the names from start to end in t are a path in a menu. first is the first name."""
+    after = re.match(r"\s+([a-z]+)", t[end:])
+    return (MENU_LEAD.search(t[:start]) is not None or (after is not None and after.group(1) in words.MENU_PLACES)
+            or first.split()[-1] in words.MENU_ROOTS)
 
 
 def _menu_paths(t, arrows):
     """(start, end) of each path in a menu among the arrows of t, such as "Settings → Billing → Usage", and the arrows
-    that are not in a path. An arrow is in a path when it points right and has a short name on each side."""
-    paths, others, joined = [], [], False
+    that are not in a path. An arrow is in a path when it points right, it has a short name on each side, and the text
+    shows a sign of a menu, such as "Open" before the first name."""
+    chains, others = [], []   # each chain: [start, end, arrows], for names that arrows join with nothing else between
     for i, a in enumerate(arrows):
         left = arrows[i - 1].end() if i else 0
         right = arrows[i + 1].start() if i + 1 < len(arrows) else len(t)
@@ -152,14 +194,17 @@ def _menu_paths(t, arrows):
         end = None if start is None else _name_after(t[a.end():right], a.end())
         if end is None:
             others.append(a)
-            joined = False
-            continue
-        if joined and all(MENU_WORDS.fullmatch(w) for w in t[left:a.start()].split()):
-            paths[-1] = (paths[-1][0], end)   # only a name is between this arrow and the one before: one path
+        elif chains and chains[-1][2][-1] is arrows[i - 1] and not t[chains[-1][1]:start].strip():
+            chains[-1][1:] = [end, chains[-1][2] + [a]]   # the name after the arrow before is the name before this one
         else:
+            chains.append([start, end, [a]])
+    paths = []
+    for start, end, arrs in chains:
+        if _menu_sign(t, start, end, t[start:arrs[0].start()]):
             paths.append((start, end))
-        joined = True
-    return paths, others
+        else:
+            others += arrs
+    return paths, sorted(others, key=lambda m: m.start())
 
 
 def _unit(word):
@@ -187,10 +232,9 @@ def _sentence_findings(block, s):
         add("check", "arrow", f'"{_flat(s.shown(t[start:end]))}": if this is a path in a menu, it can stay. '
                               f'If an arrow stands for a verb, write the verb in words.')
     for m in CONTRACTION.finditer(t):
-        word = _negative_question(t, m)
-        if word is not None:   # the Words table of SKILL.md: "Isn't the job running?" becomes "Is the job running?"
-            how = f'write "{word}", with no "not" in the question' if word else 'write the question with no "not"'
-            add("fix", "contraction", f'"{m.group(0)}": {how} ("Is the job running?").')
+        question = _question_fix(t, m)
+        if question:
+            add("fix", "contraction", f'"{m.group(0)}": {question[1]}.')
             continue
         full = _expand(m.group(0), t[m.end():])
         add("fix", "contraction", f'"{m.group(0)}": write "{full}".' if full else f'"{m.group(0)}": write the words in full.')

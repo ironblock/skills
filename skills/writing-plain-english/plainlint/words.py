@@ -16,6 +16,18 @@ CONTRACTIONS = {
 # The word for a negative contraction that starts a question: "Isn't the job running?" becomes "Is the job running?".
 # A contraction that is not in this list loses its "n't": "Doesn't" becomes "Does". None: no one word fits.
 POSITIVE = {"can't": "can", "won't": "will", "shan't": "shall", "ain't": None}
+# A question gets one of those words only when a subject comes right after the contraction: a pronoun, or a word that
+# starts a noun, such as "the". With no subject, the "not" must stay: "Can't sign in?" and "Don't merge this, OK?".
+# A name or a code span does not count, because it can be a verb: "Can't SSH in?", "Can't Sign In?".
+PRONOUNS = ("i", "you", "we", "they", "he", "she", "it", "there")
+SUBJECTS = PRONOUNS + ("this", "that", "these", "those", "the", "a", "an", "my", "your", "our", "their", "its", "his",
+                       "her", "any", "some", "each", "every")
+# After a comma or "and", a form of "be" can start a second verb, as in "The job runs, but isn't the cause?". There,
+# only a pronoun shows a question.
+BE = ("isn't", "aren't", "wasn't", "weren't")
+# These words start a question in which the "not" stays, after the subject: "Why is the job not running?".
+# "What" and "who" are not in the list, because they can be the subject: "What isn't the cause?".
+WH = ("why", "how", "when", "where")
 
 # "'s" is "has", and "'d" is "had", before these words: "it's been" is "it has been". A word that ends in "-ed" after "'d"
 # is also "had": "they'd merged". One adverb can come between: "they'd already merged".
@@ -38,13 +50,23 @@ PER_LATIN = {"capita": "for each person", "annum": "each year"}
 # The meaning of these phrases depends on the sentence, so the finding is a hint: the word after "per", and one plain meaning.
 PER_LATIN_HINTS = {"se": "by itself"}
 
-# An arrow between short names is a path in a menu: "Settings → Billing → Usage". A name has no verb. A word in small
+# An arrow between short names can be a path in a menu: "Settings → Billing → Usage". A name has no verb. A word in small
 # letters that is in this list is a verb, and so is a word in small letters that ends in "-ed", such as "stopped".
+# A name has no number either: "Node 18 → Node 20" and "Q3 → Q4" are changes, not paths.
 VERBS = ("is", "are", "was", "were", "be", "been", "has", "have", "had", "does", "did", "will", "can", "must", "should",
          "would", "could", "may", "might")
 # A name after the last arrow ends at a mark, at the end of the sentence, or before one of these words:
-# "Open Settings → Billing and copy the key."
+# "Open Settings → Billing and copy the key." It also ends before a pronoun, a word of VERBS or a word of MENU_PLACES.
+# With no end, the name is its first word: "Settings → Billing lists each invoice."
 MENU_JOINS = ("and", "or", "to", "then", "in", "on", "at", "for", "from", "under", "with")
+# Names alone do not show a path in a menu: "Disk full → Upload stops" has names on both sides of a verb. So a path needs
+# one of these signs. With no sign, each arrow gets the fix.
+# 1. One of these words comes right before the first name. "the" or a bracket can come between: "Open the Settings → …".
+MENU_BEFORE = ("open", "go to", "navigate to", "select", "click", "click on", "choose", "tap", "in", "under")
+# 2. One of these words comes right after the last name: "the Settings → Billing page".
+MENU_PLACES = ("page", "tab", "menu", "screen", "panel", "pane", "section", "dialog", "window")
+# 3. The first name ends with one of these words: "Settings → Billing has the key."
+MENU_ROOTS = ("Settings", "Preferences")
 
 # A generic phrasal verb, and one verb that can take its place.
 PHRASAL = {
