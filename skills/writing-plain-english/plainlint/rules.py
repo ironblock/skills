@@ -58,6 +58,7 @@ PRONOUN_START = re.compile(
 DUMMY_IT = re.compile(LEAD + r"[Ii]t\s+(?:is|was)\s+(?:not\s+)?(?:known|possible|likely|unlikely|unclear|clear|true|important"
                       r"|necessary|safe|easy|hard|time|better|enough|confirmed|verified|tested|proven|certain|sure|obvious|expected"
                       r"|unknown)\b")
+THAT_IS = re.compile(LEAD + r"[Tt]hat\s+is,")   # "That is, …" is the plain form of "i.e." that the Words table asks for
 # Not an item of a list ("dev, staging and production"): the word after the -ing word is not "and" or "or", and no comma.
 ING_CLAUSE = re.compile(r",\s+(?:(?:thereby|thus|hence)\s+)?(?!including\b|according\b|following\b|using\b|depending\b"
                         r"|assuming\b|starting\b|during\b|nothing\b|anything\b|something\b|everything\b)([a-z]+ing)\b"
@@ -218,6 +219,16 @@ def _menu_paths(t, arrows):
     return paths, sorted(others, key=lambda m: m.start())
 
 
+def spaced_arrows(t):
+    """The arrows of the sentence t that have a space on each side and are not in a path in a menu, as match objects.
+
+    Such an arrow can stand for a verb, as in "Disk full → upload stopped". It can also join two steps or two names, as in
+    "build → test" or "v1 → v2". An arrow with no spaces, as in "the A→B gap", is not one of them.
+    """
+    _, others = _menu_paths(t, list(ARROW.finditer(t)))
+    return [a for a in others if t[a.start() - 1:a.start()].isspace() and t[a.end():a.end() + 1].isspace()]
+
+
 def _unit(word):
     low = word.lower()
     return low in words.UNITS or (low.endswith("s") and low[:-1] in words.UNITS)
@@ -282,7 +293,7 @@ def _sentence_findings(block, s):
             code = s.shown(m.group(1))
             add("fix", "code-possessive", f'"{code}\'s": write "the … of {code}".')
     m = PRONOUN_START.match(t)
-    if m and not DUMMY_IT.match(t):
+    if m and not DUMMY_IT.match(t) and not THAT_IS.match(t):
         add("check", "pronoun-start", f'"{m.group(1)} {m.group(2)}": if "{m.group(1)}" stands for a thing in the sentence before, '
                                       f'write the noun.')
     for m in ING_CLAUSE.finditer(t):

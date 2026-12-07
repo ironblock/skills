@@ -87,7 +87,21 @@ HEDGES = ("may", "might", "could", "possibly", "probably", "likely", "only", "ju
           "appears", "seems", "suggests", "about", "roughly", "usually", "often", "sometimes")
 CONDITIONS = ("if", "unless", "only after", "otherwise", "when", "until", "except", "while")
 NEGATIONS = ("not", "no", "never", "none", "nothing", "nobody", "neither", "nor", "cannot", "without", "n't")
-COUNTERS = ("but", "however", "although", "though", "yet", "whereas", "nevertheless", "despite")
+COUNTERS = ("but", "however", "although", "though", "yet", "whereas", "nevertheless", "despite", "by contrast", "in contrast")
 LINKS = ("because", "so", "since", "therefore", "thus", "hence")
 CLASSES = {"hedges": HEDGES, "conditions": CONDITIONS, "negations": NEGATIONS, "counter-clauses": COUNTERS,
            "link words": LINKS}
+
+# "so" is not a link word after these words, where it stands for a clause or means "very": "say so", "if so", "is so
+# important".
+SO_AFTER = ("say", "says", "said", "do", "does", "did", "done", "doing", "think", "thought", "hope", "if", "or",
+            "is", "are", "was", "were", "be", "been")
+# Nor is it a link word before these words, when a word comes right before "so": "uses so much memory", "so far", "so-called".
+# After a comma, or at the start of a sentence, "so" joins two clauses: ", so many requests failed".
+SO_BEFORE = ("much", "many", "far", "called")
+# "so much" or "so many" before the start of a clause is still a link word: "grew so much the disk filled".
+CLAUSE_STARTS = ("the", "a", "an", "it", "they", "we", "he", "she", "i", "you", "this", "these", "those", "there", "our",
+                 "its", "their")
+# The words that do not show the place of a word in a sentence: a change of the Words table keeps the word before it and
+# the word after it, but the rewrite can change an article.
+NOT_A_PLACE = ("the", "a", "an", "this", "that", "these", "those", "its", "their", "our")
