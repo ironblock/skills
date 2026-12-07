@@ -13,9 +13,21 @@ The skill is for writing or rewriting text that a person will read without your 
 
 The skill was tuned on tickets and issues that agents wrote, and later on invented chat summaries. A model rewrote each ticket with a draft of the skill, and a judge compared each rewrite with its source.
 
-A rewrite changed a claim when a reader who did not see the session would act or believe differently. A change in how sure the reader is also counts. In 10 rewrites, 1 changed a claim.
+A rewrite changed a claim when a reader who did not see the session would act or believe differently. A change in how sure the reader is also counts. With each of two drafts, 1 of 10 rewrites changed a claim. The drafts were tuned on these same 10 tickets.
 
-In the tests on chat summaries, the later drafts of the skill gave summaries with fewer writing faults and fewer unsupported claims. Reader models answered 2 to 3 points fewer questions right with the skill. These tests are too small to show whether that gap is real. `results/writing-plain-english.md` records each test and its limits.
+No writer without the skill rewrote those 10 texts. This test does not compare the skill with no skill.
+
+In the tests on chat summaries, the later drafts of the skill gave summaries with fewer writing faults and fewer unsupported claims. But the skill was tuned on the same cases, and on the faults that the judge looks for.
+
+Reader models answered 2 to 3 points fewer questions right with the skill. On the questions about what to do, the gap was 4 to 8 points.
+
+But 9 of the 83 answer keys were not supported by the notes of the cases. With new keys, the gap on what to do in the full text was at most 2.4 points. A gap is still open for a reader who reads only the first 100 words ([issue 16](https://github.com/ironblock/skills/issues/16)).
+
+In the tests of 2026-12-06, the Opus judge was used. There, readers gave more wrong answers with the skill: 11 of 498, against 1 of 498 without it. On 2026-12-04, with the Fable judge, the counts were 2 to 5 of 166 for the drafts, against 2 of 166.
+
+The Opus judge also rated how sure each summary of 2026-12-06 was of the cause. It found 7 of 42 summaries with the skill more sure than their notes, and 0 of 42 without the skill. The Fable judge read 4 of these 7, and found none of them more sure. 5 of the 7 are of one case.
+
+No test has measured readers of English as a second language. These tests are too small to show whether these gaps are real. `results/writing-plain-english.md` records each test and its limits.
 
 To use it, copy the folder `skills/writing-plain-english` into the skills folder of your harness. Copy only that folder: the tests and the documentation stay here.
 
