@@ -300,6 +300,12 @@ class Sentences(unittest.TestCase):
         self.assertEqual(found("The job is slow. But it is not known whether a restart helps."), [])
         self.assertEqual(found("IT is responsible for the laptops."), [])
 
+    def test_that_is_with_a_comma_is_the_plain_form_of_ie(self):
+        # The Words table changes "i.e." to "that is". A hint there would undo the change.
+        self.assertEqual(found("The job reads the hard limit. That is, it reads the limit in the config file."), [])
+        self.assertEqual(found("The job reads the hard limit. So that is, in short, the limit in the config file."), [])
+        self.assertEqual([t[:9] for t in said("The limit is low. That is a problem.", "pronoun-start")], ['"That is"'])
+
     def test_a_bold_paragraph_gets_the_length_rules(self):
         sentence = ("Do not merge this pull request until the schema migration in #4410 has finished in all three regions "
                     "and the backfill job has caught up with the live orders table.")

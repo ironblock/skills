@@ -81,6 +81,17 @@ class Sentences(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(lengths(text), want)
 
+    def test_a_marker_after_a_long_sentence_does_not_end_a_sentence(self):
+        text = "The export job on the main worker stopped at night and the engineer cleared the spool. B. The worker restarts."
+        self.assertEqual(lengths(text), [16, 4])
+
+    def test_a_long_paragraph_of_abbreviations_is_quick(self):
+        import time
+        text = " ".join(f"Team{i} vs. Team{i + 1}" for i in range(2700)) + " end.\n"   # 8,100 words, and one sentence
+        start = time.perf_counter()
+        self.assertEqual(len(lengths(text)), 1)
+        self.assertLess(time.perf_counter() - start, 2)   # with a search of the whole sentence at each full stop, 4 s
+
     def test_a_unicode_ellipsis_ends_a_sentence_as_three_dots_do(self):
         text = "The export job waits for the lock on the orders table for ten minutes\u2026 Then the scheduler kills the job."
         self.assertEqual(lengths(text), lengths(text.replace("\u2026", "...")))
@@ -230,6 +241,22 @@ class Blocks(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertNotIn("heading", [b.kind for b in document.parse(text).blocks])
 
+    def test_a_bold_label_with_a_colon_or_an_emoji_around_it_is_a_heading(self):
+        for label in ("**Status**:", "🚨 **Impact**", "**Impact** :rotating_light:", ":warning: **Impact:**"):
+            with self.subTest(label=label):
+                doc = document.parse(f"{label}\n\nThe export job failed at 02:00.\n")
+                self.assertEqual([(b.kind, b.bold_line) for b in doc.blocks], [("heading", True), ("paragraph", False)])
+        for text in ("**Status**: open\n", "🚨 **Impact** on the export job\n", "**Impact** (the export job)\n"):
+            with self.subTest(text=text):   # a label with words after it is a sentence
+                self.assertEqual([b.kind for b in document.parse(text).blocks], ["paragraph"])
+
+    def test_the_heading_of_a_label_keeps_its_words_and_not_its_emoji(self):
+        body = "\n\nThe export job ran at 02:00.\n"
+        for label in ("**Deploy done** :white_check_mark:", ":rocket: **Deploy done**", "✅ **Deploy done**"):
+            with self.subTest(label=label):
+                self.assertEqual(document.parse(label + body).blocks[0].text(), "Deploy done")
+                self.assertEqual(diff("**Deploy done**" + body, label + body), [])   # not a new heading
+
     def test_a_quotation_does_not_wrap_over_a_label_line(self):
         doc = document.parse('**Note:** "the job\n**Owner:** data team" is a quote.\n')
         self.assertEqual([s.shown() for _, s in doc.sentences()], ['Note: "the job', 'Owner: data team" is a quote.'])
@@ -256,6 +283,50 @@ class Blocks(unittest.TestCase):
         for text, line in cases.items():
             with self.subTest(text=text):
                 self.assertEqual(found_lines(text), [("contraction", line)])
+
+
+def deep_list(levels, fmt="markdown"):
+    """A list with one item at each level, and a paragraph after it."""
+    if fmt == "jira":
+        items = ["*" * (d + 1) + f" Level {d}: the worker isn't ready." for d in range(levels)]
+    else:
+        items = ["  " * d + f"- Level {d}: the worker isn't ready." for d in range(levels)]
+    return "\n".join(items) + "\n\nThe export job isn't done.\n"
+
+
+@unittest.skipUnless(document, "needs markdown-it-py")
+class DeepLists(unittest.TestCase):
+    LEVELS = (document.MAX_NESTING - 1) // 2 if document else 0   # each level of a list takes two
+
+    def test_a_deep_list_is_read(self):
+        for fmt in ("markdown", "jira"):
+            with self.subTest(fmt=fmt):
+                doc = document.parse(deep_list(self.LEVELS, fmt), fmt)
+                self.assertEqual(len(doc.blocks), self.LEVELS + 1)
+                self.assertEqual(doc.unread, [])
+
+    def test_a_list_too_deep_to_read_names_the_lines_that_it_drops(self):
+        for fmt in ("markdown", "jira"):
+            with self.subTest(fmt=fmt):
+                doc = document.parse(deep_list(self.LEVELS + 2, fmt) + "\n", fmt)
+                self.assertEqual(len(doc.blocks), self.LEVELS)    # the parser stops at the item one level too deep
+                self.assertEqual(doc.unread, [(self.LEVELS + 1, self.LEVELS + 4)])   # to the last line of text
+                finding = rules.not_read(doc)[0]
+                self.assertEqual((finding.level, finding.line, finding.rule), ("check", self.LEVELS + 1, "not-read"))
+
+    def test_an_empty_item_at_the_limit_drops_no_text_and_gives_no_finding(self):
+        items = deep_list(self.LEVELS).split("\n\n")[0]
+        doc = document.parse(items + "\n\n" + "  " * self.LEVELS + "-\n\nThe export job isn't done.\n")
+        self.assertEqual((doc.unread, doc.blocks[-1].text()), ([], "The export job isn't done."))
+
+    def test_a_list_too_deep_to_read_drops_the_headings_after_it(self):
+        doc = document.parse(deep_list(self.LEVELS + 2) + "\n## Next part\n\nThe import job isn't done.\n")
+        self.assertEqual(doc.unread, [(self.LEVELS + 1, self.LEVELS + 8)])   # to the end of the text
+        self.assertNotIn("Next part", [b.text() for b in doc.blocks])
+
+    def test_a_list_in_a_block_quote_is_not_read_and_gives_no_finding(self):
+        doc = document.parse("> " + deep_list(self.LEVELS + 2).replace("\n", "\n> ") + "\nThe job is done.\n")
+        self.assertEqual((doc.unread, [b.text() for b in doc.blocks]), ([], ["The job is done."]))
 
 
 @unittest.skipUnless(document, "needs markdown-it-py")
