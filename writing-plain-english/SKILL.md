@@ -137,9 +137,10 @@ Change the structure in these cases:
 2. Do what each "fix" line says. If a long sentence must stay whole, name it in your reply.
 3. Read each "check" line and decide. A "check" line is a hint.
 4. Get a reader who was not there. What you know hides the gaps in the text from you.
-   - If the text has more than about 100 words and you can start a subagent, start one. Ask it to list what it would change before the text is used, most important first.
+   - If the text has more than about 100 words and you can start a subagent, start one. Ask it to list where a reader could misread the text, could not tell what to do, or would find a contradiction. Ask it not to suggest new content.
    - Put the text itself in the prompt of the subagent. Add only the groups of readers, the terms that each group knows, and what the text is for. Do not give it a path, your notes or this skill.
-   - The subagent did not see your sources. Check each item against them before you change the text. In your reply, say which items you did not take.
+   - The subagent did not see your sources. Change the text only where an item shows a real problem and your sources support the change. Do not add a claim, a request, an explanation or a statement about what is not known, unless your sources give it.
+   - In your reply, say which items you did not take.
    - If the text is shorter, read it again as someone who was not there.
    - If the text is longer and you cannot start a subagent, read it again in the same way. In your reply, say that no fresh reader read the text.
 5. Read the text for what the check does not find:
