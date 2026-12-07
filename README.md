@@ -25,7 +25,7 @@ But 9 of the 83 answer keys were not supported by the notes of the cases. With n
 
 In the tests of 2026-12-06, the Opus judge was used. There, readers gave more wrong answers with the skill: 11 of 498, against 1 of 498 without it. On 2026-12-04, with the Fable judge, the counts were 2 to 5 of 166 for the drafts, against 2 of 166.
 
-In the tests of 2026-12-06, the Opus judge also found that 7 of 42 summaries with the skill were more sure of the cause than their notes. Without the skill, it found 0 of 42. The Fable judge read 4 of these 7 summaries, and found none of them more sure. 5 of the 7 are of one case.
+The Opus judge also rated how sure each summary of 2026-12-06 was of the cause. It found 7 of 42 summaries with the skill more sure than their notes, and 0 of 42 without the skill. The Fable judge read 4 of these 7, and found none of them more sure. 5 of the 7 are of one case.
 
 No test has measured readers of English as a second language. These tests are too small to show whether these gaps are real. `results/writing-plain-english.md` records each test and its limits.
 
