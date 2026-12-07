@@ -197,6 +197,15 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(out.returncode, 2)
         self.assertIn("formats: markdown, slack, jira", out.stderr)
 
+    def test_the_check_runs_in_isolated_mode(self):
+        with tempfile.TemporaryDirectory() as d:
+            new = os.path.join(d, "new.md")
+            with open(new, "w", encoding="utf-8") as f:
+                f.write("The job isn't running.")
+            r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "check.py"), new], capture_output=True, text=True, cwd=d)
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertIn("1 to fix", r.stdout)
+
     def bare(self, path):
         """Run check.py with a Python that cannot import markdown-it-py (-S: no site-packages)."""
         with tempfile.TemporaryDirectory() as d:

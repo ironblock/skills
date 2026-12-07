@@ -29,6 +29,10 @@ import subprocess
 import sys
 import tempfile
 
+HERE = os.path.dirname(os.path.realpath(__file__))
+if HERE not in sys.path:    # python3 -I does not put the folder of the script on the path
+    sys.path.insert(0, HERE)
+
 USAGE = ("usage: check.py [--format NAME] [--counts | --json] NEW.md\n"
          "       check.py [--format NAME] [--counts | --json] OLD.md NEW.md\n"
          "formats: {names}")
@@ -126,4 +130,10 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Exception:           # an error must not give status 1, which means "a finding to fix"
+        import traceback
+        traceback.print_exc()
+        print("check: did not run, because of the error above. Do not report that the check passed.", file=sys.stderr)
+        sys.exit(2)
