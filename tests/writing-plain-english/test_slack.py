@@ -1,11 +1,11 @@
-"""Tests for the slack format. Run: uv run --with markdown-it-py python -m unittest tests.test_slack"""
+"""Tests for the slack format. Run from the root of the repository: uv run --with markdown-it-py python -m unittest discover -s tests/writing-plain-english -p test_slack.py"""
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "skills", "writing-plain-english")
 sys.path.insert(0, HERE)
 try:
     from plainlint import compare, document, rules

@@ -1,0 +1,26 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.x"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install "markdown-it-py>=3,<5"
+      - run: python -m unittest discover -s tests/writing-plain-english -v
+      - name: The check runs under python3 -I and finds nothing in its own documents
+        run: |
+          for f in README.md docs/writing-plain-english.md results/writing-plain-english.md skills/writing-plain-english/SKILL.md; do
+            python -I skills/writing-plain-english/check.py "$f"
+          done

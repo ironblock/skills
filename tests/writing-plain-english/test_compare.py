@@ -1,9 +1,9 @@
-"""Tests for the compare of a rewrite with its source. Run: uv run --with markdown-it-py python -m unittest tests.test_compare"""
+"""Tests for the compare of a rewrite with its source. Run from the root of the repository: uv run --with markdown-it-py python -m unittest discover -s tests/writing-plain-english -p test_compare.py"""
 import os
 import sys
 import unittest
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "skills", "writing-plain-english")
 sys.path.insert(0, HERE)
 try:
     from plainlint import compare, document

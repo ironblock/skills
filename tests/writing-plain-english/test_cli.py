@@ -1,5 +1,5 @@
 """Tests for the command line of check.py: how it reads a file, prints, stops early and runs itself under uv.
-Run: uv run --with markdown-it-py python -m unittest tests.test_cli"""
+Run from the root of the repository: uv run --with markdown-it-py python -m unittest discover -s tests/writing-plain-english -p test_cli.py"""
 import json
 import os
 import shutil
@@ -8,7 +8,7 @@ import sys
 import tempfile
 import unittest
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "skills", "writing-plain-english")
 CHECK = os.path.join(HERE, "check.py")
 BOM = "\ufeff"   # the byte order mark
 try:

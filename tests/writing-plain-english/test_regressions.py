@@ -3,7 +3,7 @@ import os
 import sys
 import unittest
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "skills", "writing-plain-english")
 sys.path.insert(0, HERE)
 try:
     from plainlint import document, rules
