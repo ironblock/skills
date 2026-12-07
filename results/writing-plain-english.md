@@ -113,7 +113,7 @@ Step 4 of the Check section of `SKILL.md` now asks the writer to give a text of 
 - **Result:** of 105 reported bugs, 87 were confirmed. The last agent found 15 more, so there were 102 in all.
 - **Examples of serious bugs:** the check read part of a text as code, and gave no warning. This happened after a Slack code fence on a line with other text, and after a Jira code block inside a quote. Also, a URL at the end of a sentence took the full stop, so the check read two sentences as one.
 - **Fixes:** one agent for each area fixed the bugs of that area, and added tests. Of the 102 bugs, the agents fixed 95, fixed 4 in part, and left 3. The tests went from 30 to 134.
-- Later fixes closed 1 of the 3 bugs that were left, and 2 of the 4 parts. The README of the skill lists the 4 that are left, under "Known bugs".
+- Later fixes closed 1 of the 3 bugs that were left, and 2 of the 4 parts. `docs/writing-plain-english.md` lists the 4 that are left, under "Known bugs".
 - **Comparison on the bench:** the old and the new check ran on 905 texts. Of these, 901 came from the bench, and 4 are the Markdown files of this repository. Judges compared samples of each kind of change.
 - Of 106 samples, the new check was better on 92, worse on 7, and the same on 7. For each kind of change, a second judge tried to show a wrong verdict, and found none.
 - The 7 worse samples had 4 causes. 3 of the causes are now fixed, with a test for each.

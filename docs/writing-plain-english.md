@@ -1,8 +1,12 @@
 # writing-plain-english
 
+The skill is in `skills/writing-plain-english/`:
+
 - `SKILL.md` is the skill.
 - `references/steps-and-tests.md` holds the rules for steps, tests and done conditions. The skill tells the agent when to read it.
-- `check.py` is the check that the skill runs. `plainlint/` holds its code, and `tests/` holds its tests.
+- `check.py` is the check that the skill runs. `plainlint/` holds its code.
+
+The tests of the check are in `tests/writing-plain-english/`. The results of the tests of the skill are in `results/writing-plain-english.md`.
 
 ## The check
 
@@ -51,6 +55,8 @@ Python 3.10 or later, and the package `markdown-it-py`, which parses the Markdow
 
 ### Tests
 
+From the root of the repository:
+
 ```
-uv run --with markdown-it-py python -m unittest discover -s tests
+uv run --with markdown-it-py python -m unittest discover -s tests/writing-plain-english
 ```
