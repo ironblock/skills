@@ -49,14 +49,17 @@ The check finds only what a pattern can find. This list names each rule that onl
   - the word limit in a heading or a table cell. The check counts the words of paragraphs and list items only.
   - whole sentences, with their articles and the word "that", and the words that a short form leaves out.
   - the actor as the subject, at most three nouns in a row, and a modifier next to its noun. These need a part-of-speech tagger.
+  - the noun in place of "It", "This" or "That", a result in its own sentence, and at most one aside in brackets. The check gives a hint only for some forms of these.
 - Words:
+  - an unusual word. The check has no list of unusual words.
   - an idiom, slang or a phrasal verb outside the short lists in `plainlint/words.py`. Add an entry when a real text shows the need.
   - a verb used as a noun, such as "the ask".
   - "since", "as" or "once" between two clauses, and "while" for a contrast. A pattern cannot tell a reason or a contrast from a time.
   - a date or a time in a short form, such as "3/4" or "EOD tomorrow".
+  - the fact that a row of the table needs, such as the year of "3/4". In a rewrite, the fact must come from the source.
   - a negative question with no contraction, such as "Is the job not running?".
 - Text that stays exactly as written: each rule. In a rewrite, the check finds a missing code span or number.
-- Names: one name for each thing, no new label, and an explanation for each term that a group does not know. The check gives a hint only for some forms of "the fix above".
+- Names: each rule. The check gives a hint only for some forms of "the fix above".
 - Lists: each rule.
 - Sources and guesses: each rule.
 - Rewriting: each rule. The check finds a missing number, code span or link. It counts hedges, conditions and link words, but an equal count does not prove an equal claim.

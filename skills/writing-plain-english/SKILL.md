@@ -135,8 +135,14 @@ Change the structure in these cases:
    - Your own text: `python3 <this skill's folder>/check.py NEW.md`
    - A rewrite: `python3 <this skill's folder>/check.py OLD.md NEW.md`
    - If the text is not Markdown, add its format: `--format slack` for a Slack message, or `--format jira` for Atlassian wiki markup.
-   - If you cannot run commands, or the check did not run, check the text against Sentences and Words by reading. In your reply, say that the check did not run. If it printed what it needs, tell the user.
-2. Do what each "fix" line says. If a sentence must stay whole, or a fix needs a fact that you do not have, keep the text. Name it in your reply.
+   - If you cannot run commands, or the check did not run, do the work of the check by reading:
+     - Check the text against Sentences and Words.
+     - Look for a phrase such as "the fix above". Point to the thing by its name.
+     - In a rewrite, check that each number, code span and link of the source is also in the rewrite.
+     - In your reply, say that the check did not run. If it printed what it needs, tell the user.
+2. Do what each "fix" line says. There are two exceptions:
+   - If a sentence must stay whole, keep that sentence as it is. Name that sentence in your reply.
+   - If a fix needs a fact that you do not have, keep the words that the fix line quotes. Name those words in your reply. For example, keep "etc." when you do not know the items that "etc." stands for.
 3. Read each "check" line and decide. A "check" line is a hint.
 4. Get a reader who was not there. What you know hides the gaps in the text from you.
    - If the text has more than about 100 words and you can start a subagent, start one. Ask it to list where a reader could misread the text, could not tell what to do, or would find a contradiction. Ask it not to suggest new content.
@@ -149,10 +155,15 @@ Change the structure in these cases:
    - a step or a rule of more than 20 words.
    - a sentence of more than 25 words in a heading or a table cell.
    - a noun stack, a passive with a known actor, or a verb used as a noun.
-   - "since", "as", "once" or "while" between two clauses, or a date or a time in a short form.
-   - an idiom or a phrasal verb that the check did not name.
-   - a term that a group does not know and the text does not explain, or two names for one thing.
-   - reasoning in a list, a claim with no source, or a guess that reads as a fact.
+   - "It", "This" or "That" that stands for a thing in the sentence before.
+   - a result that is not in its own sentence, or more than one aside in brackets in a sentence.
+   - "since", "as" or "once" between two clauses, "while" for a contrast, or a date or a time in a short form.
+   - an unusual word, an idiom, slang or a phrasal verb. The check names only a few idioms and phrasal verbs.
+   - reasoning in a list.
+   - in your own text:
+     - a term that Names says to explain, with no explanation.
+     - two names for one thing.
+     - a claim with no source, or a guess that reads as a fact.
    - in a rewrite, a changed claim, hedge, condition or order.
 
 ## Example of a rewrite
