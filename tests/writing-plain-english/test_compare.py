@@ -99,7 +99,7 @@ class Headings(unittest.TestCase):
 def latin(old, new):
     """The "latin" findings of a rewrite, as check.py joins them: (level, line, text)."""
     doc = document.parse(new)
-    got = rules.check(doc) if old is None else compare.kept_latin(document.parse(old), rules.check(doc))
+    got = rules.check(doc) if old is None else compare.kept_latin(document.parse(old), doc)
     return [(f.level, f.line, f.text) for f in got if f.rule == "latin"]
 
 
@@ -125,6 +125,14 @@ class Latin(unittest.TestCase):
     def test_the_source_gives_the_hint_once_for_each_etc_that_it_has(self):
         got = latin("Check the disk, the quota, etc. first.", "Check the disk, the quota, etc.\n\nThen check the logs, the alerts, etc.")
         self.assertEqual([(lvl, line) for lvl, line, _ in got], [("check", 1), ("fix", 3)])
+
+    def test_two_etc_on_one_line_are_counted_as_two(self):
+        # The rules give the same finding twice on the line. The source gives the hint for one of them, and the other stays a fix.
+        new = "Check the disk, the quota, etc. first. Then check the logs, the alerts, etc."
+        for old, want in (("Check the disk, the quota, etc. first.", [("check", 1), ("fix", 1)]),
+                          ("Check the disk etc. first. Then check the logs etc.", [("check", 1)])):
+            with self.subTest(old=old):
+                self.assertEqual([(lvl, line) for lvl, line, _ in latin(old, new)], want)
 
     def test_etc_in_code_or_a_quotation_of_the_source_is_not_in_the_source(self):
         new = "Check the disk, the quota, etc. first."

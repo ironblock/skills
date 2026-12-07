@@ -8,7 +8,7 @@ count is a "check" finding. An equal count does not prove an equal claim: a judg
 import collections
 import re
 
-from . import words
+from . import rules, words
 from .document import HOLDER, NUMBER
 from .rules import LATIN, Finding
 
@@ -132,15 +132,16 @@ def _latin_key(said):
     return said.lower().replace(".", "")   # "etc." and "etc" are the same abbreviation
 
 
-def kept_latin(old, findings):
-    """The findings of the rules on the rewrite, with a "latin" fix made a hint when the source has the same "etc.".
+def kept_latin(old, new):
+    """The findings of the rules on the rewrite new, with a "latin" fix made a hint when the source has the same "etc.".
 
     The source may not name the items. Then the writer cannot name them, and must keep "etc.".
     The source gives this hint as many times as it has the abbreviation. Each other one stays a fix.
+    Each "etc." of the rewrite is counted, also when a line has two. Only then are the same findings on a line made one.
     """
     left = collections.Counter(_latin_key(m.group(0)) for _, s in old.sentences() for m in LATIN.finditer(s.text))
     out = []
-    for f in findings:
+    for f in rules.each(new):
         said = LATIN_SAID.match(f.text) if f.rule == "latin" and f.level == "fix" else None
         key = _latin_key(said.group(1)) if said else ""
         if key in NEEDS_SOURCE and left[key] > 0:
@@ -148,7 +149,7 @@ def kept_latin(old, findings):
             f = Finding("check", f.line, f.rule, f'"{said.group(1)}": the source has it too. If the source names the other items, '
                                                  f'write them. If not, keep "{said.group(1)}", and name it in your reply.')
         out.append(f)
-    return out
+    return rules.unique(out)
 
 
 def check(old, new):

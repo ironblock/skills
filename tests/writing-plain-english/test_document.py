@@ -177,6 +177,23 @@ class Blocks(unittest.TestCase):
         self.assertEqual(found(f"- {text.replace(chr(10), chr(10) + '  ')}"), [])   # the same lines in a list item
         self.assertEqual([b.kind for b in document.parse(f"Run details\n{text}").blocks], ["paragraph"] * 5)
 
+    def test_a_bold_label_after_a_full_stop_stays_in_the_paragraph(self):
+        # Markdown shows the lines as one paragraph or one list item, so the check counts all its sentences.
+        four = "The export fails each night. Users see stale data. The dashboard is wrong. Sales uses it."
+        cases = ((f"{four}\n**Cause:** The disk is full.\n", "paragraph", 5),
+                 (f"{four}\n**Note:** {four}\n", "paragraph", 8),
+                 (f"**Impact:** {four}\n**Cause:** {four}\n", "paragraph", 8),
+                 (f"- The export failed. The disk was full. The job stopped.\n  **Why:** The cache is stale. The index is old.\n",
+                  "list item", 5))
+        for text, what, n in cases:
+            with self.subTest(text=text):
+                self.assertEqual(len(document.parse(text).blocks), 1)
+                long = [f.text for f in rules.check(document.parse(text)) if f.rule == "long-paragraph"]
+                self.assertEqual(len(long), 1)
+                self.assertTrue(long[0].startswith(f"{n} sentences, and a {what} has at most 4"), long[0])
+        doc = document.parse("**Status:** open.\n**Owner:** data team\n**Due:** Friday\n")   # only a line with no end mark ends a block
+        self.assertEqual([[s.shown() for s in b.sentences] for b in doc.blocks], [["Status: open.", "Owner: data team"], ["Due: Friday"]])
+
     def test_a_bold_label_before_sentences_stays_with_them(self):
         for text in ("**Impact:** The export fails each night. Users see stale data.\n",
                      "**Impact:**\nThe export fails each night. Users see stale data.\n"):

@@ -153,6 +153,9 @@ class CommandLine(unittest.TestCase):
         self.assertEqual((alone.returncode, rewrite.returncode), (1, 0))
         self.assertRegex(alone.stdout, r'fix +L1 +latin +"etc\.": write the items by name\.')
         self.assertRegex(rewrite.stdout, r'check +L1 +latin +"etc\.": the source has it too\.')
+        more = self.run_check("Check the disk etc.", "Check the disk etc. Then check the quota, the logs, etc.")   # one line
+        self.assertEqual(more.returncode, 1)
+        self.assertRegex(more.stdout, r'fix +L1 +latin +"etc\.": write the items by name\.')
 
     def test_a_finding_names_its_line_and_its_fix(self):
         out = self.run_check("The job isn't running.").stdout

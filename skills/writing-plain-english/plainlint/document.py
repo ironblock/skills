@@ -7,7 +7,8 @@ Block quotes and code blocks are not read at all. In HTML, the tags, the comment
 are not read, but the text between them is.
 
 A paragraph can hold more than one block. A title line at its start, such as "**What happened**" or "RUN METADATA",
-is a heading. Each line that starts with a bold label, such as "**Status:** open", starts a new block.
+is a heading. A line that starts with a bold label, such as "**Status:** open", starts a new block when the line before
+it has no end mark. After a full stop, the label line stays in the paragraph, and the paragraph keeps all its sentences.
 
 The text can be in another markup format: formats.py turns it into Markdown first.
 """
@@ -42,6 +43,7 @@ URL = re.compile("https?://(?:\x02[*_]{1,3}\x03|\\([^\\s()<>\"\x00-\x05]*\\)|[^\
 EMPHASIS = re.compile("\x02([*_]{1,3})\x03")   # the marks of an emphasis: a bare URL can hold them, as in __init__.py
 LINK_OPEN, LINK_CLOSE, BREAK = "\x04", "\x05", "\x00"
 TITLE_BREAK = "\x06"   # the end of a title line: the text before it is a heading, and a new block starts after it
+LINE_END = re.compile("[.!?…][\"”’')\\]]*\\s*$")   # an end mark at the end of a line, with the quotation marks or brackets after it
 TASK = re.compile(r"\A\[[ xX]\][ \t]+")
 PHRASE_WORDS = 25   # a bold line with more words than a sentence may have, or with two sentences, is not a heading: the length rules read it
 # A title line is the first line of a block: one bold or italic phrase, or a line in capital letters ("RUN METADATA").
@@ -144,10 +146,17 @@ def _hold_spans(src, hold, doc):
     return QUOTATION.sub(lambda m: hold("quote", m.group(0).replace("\n", " "), m.group(0).count("\n")), text)
 
 
+def _ended(parts):
+    """True when the last line of the flattened parts ends with an end mark, as a sentence does."""
+    line = "".join(parts).rsplit("\n", 1)[-1]
+    return bool(LINE_END.search(EMPHASIS.sub("", line).replace(LINK_OPEN, "").replace(LINK_CLOSE, "")))
+
+
 def _starts_label(children, i):
     """True when the inline children from i on start with a bold label, such as "**Status:**" or "**Owner**:".
 
-    A line that starts with a bold label is a field of a list, such as "**Status:** open". So it starts a new block.
+    A line that starts with a bold label is a field of a list, such as "**Status:** open". After a line with no end mark,
+    it starts a new block. After a full stop, it stays in the paragraph, because Markdown shows the two lines as one paragraph.
     """
     while i < len(children) and children[i].type == "text" and not children[i].content.strip():
         i += 1
@@ -204,7 +213,7 @@ def _flatten(inline, doc):
             parts.append(hold("code", f"`{c.content}`", lines))
         elif c.type in ("softbreak", "hardbreak"):
             parts.append("\n" + (TITLE_BREAK if not breaks and _emphasis_title(children, i)
-                                 else BREAK if _starts_label(children, i + 1) else ""))
+                                 else BREAK if _starts_label(children, i + 1) and not _ended(parts) else ""))
             breaks += 1
         elif c.type == "image":
             alt = c.content or "image"

@@ -151,8 +151,8 @@ def _sentence_findings(block, s):
     return out
 
 
-def check(doc):
-    """The findings for one document, in the order of the text."""
+def each(doc):
+    """The findings for one document, in the order of the text. A match that is twice on one line gives two findings."""
     out = []
     for block in doc.blocks:
         for s in block.sentences:
@@ -162,9 +162,19 @@ def check(doc):
             out.append(Finding("fix", block.line, "long-paragraph",
                                f"{len(block.sentences)} sentences, and a {what} has at most {MAX_SENTENCES}: "
                                f'"{_flat(block.sentences[0].shown())[:50]}…". Start a new {what}.'))
-    seen, unique = set(), []
-    for f in out:
+    return out
+
+
+def unique(findings):
+    """The findings with each line, rule and text once."""
+    seen, out = set(), []
+    for f in findings:
         if (f.line, f.rule, f.text) not in seen:
             seen.add((f.line, f.rule, f.text))
-            unique.append(f)
-    return unique
+            out.append(f)
+    return out
+
+
+def check(doc):
+    """The findings for one document, in the order of the text. Two findings with the same line, rule and text are one."""
+    return unique(each(doc))

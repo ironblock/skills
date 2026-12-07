@@ -52,6 +52,7 @@ Python 3.10 or later, and the package `markdown-it-py`, which parses the Markdow
 - In the comparison of a rewrite with its source, a decimal with no leading zero, such as `.5`. The check reads it as no number. A sign after a letter, as in `UTC-5`, is not a number either, so a change to `UTC+5` gives no finding.
 - Steps numbered "Step 1:" in the source that become a numbered list in the rewrite. The check reports the numbers as missing.
 - Backticks in a Jira text. Jira shows them as they are, but the comparison of a rewrite with its source tells the writer to add them.
+- A text with no full stops, such as plain notes. The check reads several lines as one sentence. Then the check can report a long sentence, or two asides in brackets in one sentence. Only a title line at the start, such as `RUN METADATA`, is split off.
 
 ### Tests
 
