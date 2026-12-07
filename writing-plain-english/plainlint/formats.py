@@ -113,77 +113,186 @@ def slack(raw):
     return _separate(lines)
 
 
-JIRA_CODE = re.compile(r"\{(code|noformat)(?::[^}]*)?\}")
+# A {code} or {noformat} tag, or {quote}. A code macro that ends on the same line ("one") stays in the text.
+JIRA_TAG = re.compile(r"\{(?P<name>code|noformat)(?::[^}]*)?\}(?P<one>.+?\{(?P=name)\})?|\{quote\}")
 JIRA_LIST = re.compile(r"^([*#]+|-)\s+(.*)$")
+JIRA_INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)"           # a Markdown code span, as written
+                              r"|\{\{(.+?)\}\}"                                # {{monospace}}
+                              r"|\{(code|noformat)(?::[^}]*)?\}(.+?)\{\4\}")   # a code macro on one line
+# In a table row: a link, an image, {{code}} or a code macro, which can hold a pipe, or the pipe that ends a cell.
+JIRA_CELL = re.compile(r"\{\{.*?\}\}|\[[^\]\n]*\]|![^\s!|]*\.[^\s!|]+(?:\|[^!\n]*)?!"
+                       r"|\{(code|noformat)(?::[^}]*)?\}.+?\{\1\}|(?P<bar>\|\|?)")
+# A mark at the start of a line that Markdown reads as a block, and that Jira shows as text.
+JIRA_MARKDOWN_START = re.compile(r"\d{1,9}(?=[.)](?:\s|$))|>|#{1,6}(?:\s|$)|[-+*](?:\s|$)")
+
+
+def _jira_span(code):
+    """A Markdown code span that holds the code as written: it has more backticks around it than in it."""
+    if not code.strip():
+        return code
+    ticks = "`" * (max(map(len, re.findall("`+", code)), default=0) + 1)
+    pad = " " if code.startswith("`") or code.endswith("`") else ""
+    return ticks + pad + code + pad + ticks
+
+
+def _jira_text(line):
+    """A line of Jira text as a line of Markdown text: no indent, and a mark at its start escaped."""
+    line = line.strip()
+    m = JIRA_MARKDOWN_START.match(line)
+    if not m:
+        return line
+    if line[0].isdigit():                    # "1. " starts a list: escape the point
+        return line[:m.end()] + "\\" + line[m.end():]
+    return "\\" + line
+
+
+def _jira_cells(row):
+    """The cells of a table row that has no pipe at its start or end.
+
+    A pipe in a link, an image or code does not end a cell.
+    """
+    cells, start = [], 0
+    for m in JIRA_CELL.finditer(row):
+        if m.group("bar"):
+            cells.append(row[start:m.start()].strip())
+            start = m.end()
+    return cells + [row[start:].strip()]
+
+
+def _jira_blocks(lines):
+    """Put a blank line between two lines of text, because in Jira a line break ends a line.
+
+    lines is a list of (text, raw line number, group). Two lines with the same group, such as the lines of one
+    code block, one table or one quote, stay together. A line with the group None is a block on its own.
+    """
+    out = []
+    for i, (text, n, group) in enumerate(lines):
+        out.append((text, n))
+        nxt, _, next_group = lines[i + 1] if i + 1 < len(lines) else ("", n, None)
+        if text.strip() and nxt.strip() and (group is None or group != next_group):
+            out.append(("", n))
+    return "\n".join(t for t, _ in out), [n for _, n in out]
 
 
 def jira(raw):
-    """Atlassian wiki markup (Jira, Confluence): h1. to h6., *bold*, {{code}}, {code} blocks, {quote}, bq.,
-    lists with *, # and -, [text|url], and tables with || and |."""
-    def inline(part):
-        part = re.sub(r"\{\{(.+?)\}\}", r"`\1`", part)
+    """Atlassian wiki markup (Jira, Confluence): h1. to h6., *bold*, ~subscript~, {{code}}, {code} and {noformat}
+    blocks, {quote}, bq., lists with *, # and -, [text|url], \\\\ for a line break, and tables with || and |."""
+    def marks(text):
+        text = re.sub(r"\{color[^}]*\}", "", text).replace("\\\\", "\n")    # \\ is a line break
+        text = re.sub(r"\[~([^\]\n]+)\]", r"@\1", text)
+        text = re.sub(r"(?<![~/])~(\w+)~(?!~)", r"\1", text)                  # ~subscript~, as in CO~2~
+        text = re.sub(r"\[([^|\]\n]+)\|([^\]\s|]+)(?:\|[^\]\n]*)?\]", r"[\1](\2)", text)
+        text = re.sub(r"\[(https?://[^\]\s|]+)\]", r"<\1>", text)
+        return STAR_BOLD.sub(r"**\1**", text)
 
-        def marks(text):
-            text = re.sub(r"\{color[^}]*\}|\\\\", "", text)
-            text = re.sub(r"\[~([^\]\n]+)\]", r"@\1", text)
-            text = re.sub(r"\[([^|\]\n]+)\|([^\]\s|]+)(?:\|[^\]\n]*)?\]", r"[\1](\2)", text)
-            text = re.sub(r"\[(https?://[^\]\s|]+)\]", r"<\1>", text)
-            return STAR_BOLD.sub(r"**\1**", text)
-        return _outside_code(part, marks)
-
-    lines, in_code, in_quote, in_table = [], False, False, False
-    for n, line in enumerate(raw.split("\n"), 1):
-        add = lambda text: lines.append(((("> " + text) if in_quote and not in_code else text), n))
-        if in_code:
-            m = JIRA_CODE.search(line)
-            if m:
-                if line[:m.start()].strip():
-                    add(line[:m.start()])
-                add(FENCE)
-                in_code = False
+    def inline(text):
+        """The text in Markdown, with each line break as a newline. The marks do not change the code."""
+        parts, at = [], 0
+        for m in JIRA_INLINE_CODE.finditer(text):
+            if m.group(1):
+                code = m.group(0)
             else:
-                add(line)
-            continue
-        line = re.sub(r"\{(?:code|noformat)(?::[^}]*)?\}(.+?)\{(?:code|noformat)\}", lambda m: "`" + m.group(1).strip() + "`", line)
-        m = JIRA_CODE.search(line)
-        if m:                                     # a code block starts on this line
-            if line[:m.start()].strip():
-                add(inline(line[:m.start()]))
-            add(FENCE)
-            in_code = True
-            if line[m.end():].strip():
-                add(line[m.end():])
-            continue
-        if line.strip() == "{quote}":
-            in_quote = not in_quote
-            lines.append(("", n))
-            continue
-        stripped = line.strip()
+                code = _jira_span(m.group(3) if m.group(3) is not None else m.group(5).strip())
+            parts += [marks(text[at:m.start()]), code]
+            at = m.end()
+        return "".join(parts) + marks(text[at:])
+
+    out, lists, table = [], [], []       # lists: the Jira depth of each open list item
+    code, code_lines, code_start, quote, groups = None, [], 0, False, 0
+
+    def emit(text, n, group=None):
+        if quote:                        # each line in a quote, code too, has the quote mark
+            text, group = "> " + text, "quote"
+        out.append((text, n, group))
+
+    def end_table():
+        nonlocal groups
+        if not table:
+            return
+        groups += 1
+        width = max(len(cells) for cells, _, _ in table)
+        row = lambda cells: "| " + " | ".join(inline(c).replace("\n", " ").replace("|", "\\|") for c in cells) + " |"
+        cells, header, n = table[0]
+        if header:
+            emit(row(cells + [""] * (width - len(cells))), n, groups)
+        else:                                    # Markdown needs a header row
+            emit("|" + " |" * width, n, groups)
+        emit("|" + "---|" * width, n, groups)
+        for cells, _, n in table[1 if header else 0:]:
+            emit(row(cells), n, groups)
+        table.clear()
+
+    def end_code(n):
+        nonlocal code, groups
+        groups += 1
+        fence = "`" * max(3, 1 + max((len(r) for text, _ in code_lines for r in re.findall("`+", text)), default=0))
+        emit(fence, code_start, groups)
+        for text, k in code_lines:
+            emit(text, k, groups)
+        emit(fence, n, groups)
+        code = None
+
+    def text_line(text, n):
+        """A line of text, or the part of a line before or after a block tag."""
+        stripped = text.strip()
         if not stripped.startswith("|"):
-            in_table = False
+            end_table()
         m = JIRA_LIST.match(stripped)
+        if not m:
+            lists.clear()
         if re.fullmatch(r"-{4,}", stripped):
-            add("---")
+            emit("---", n)
         elif re.match(r"h[1-6]\. ", stripped):
-            add("#" * int(stripped[1]) + " " + inline(stripped[4:]))
+            emit("#" * int(stripped[1]) + " " + inline(stripped[4:]).replace("\n", " "), n)
         elif stripped.startswith("bq. "):
-            add("> " + inline(stripped[4:]))
+            for part in inline(stripped[4:]).split("\n"):
+                emit("> " + part.strip(), n, "quote")
         elif m:
-            depth = len(m.group(1))
-            add("    " * (depth - 1) + ("1. " if m.group(1).endswith("#") else "- ") + inline(m.group(2)))
+            while lists and lists[-1] >= len(m.group(1)):
+                lists.pop()
+            lists.append(len(m.group(1)))       # so an item is at most one level deeper than the item before it
+            indent, mark = "    " * (len(lists) - 1), "1. " if m.group(1).endswith("#") else "- "
+            parts = [p for p in inline(m.group(2)).split("\n") if p.strip()] or [""]
+            emit(indent + mark + _jira_text(parts[0]), n)
+            for part in parts[1:]:              # after a line break: a new paragraph in the item
+                emit(indent + " " * len(mark) + _jira_text(part), n)
         elif stripped.startswith("|"):
-            header = stripped.startswith("||")
-            cells = [c.strip() for c in re.split(r"\|\|?", stripped.strip("|"))]
-            if not in_table and not header:       # Markdown needs a header row
-                add("|" + " |" * len(cells))
-                add("|" + "---|" * len(cells))
-            add("| " + " | ".join(inline(c) for c in cells) + " |")
-            if not in_table and header:
-                add("|" + "---|" * len(cells))
-            in_table = True
+            table.append((_jira_cells(stripped.strip("|")), stripped.startswith("||"), n))
         else:
-            add(inline(line))
-    return _separate(lines)
+            for part in [p for p in inline(stripped).split("\n") if p.strip()] or [""]:
+                emit(_jira_text(part), n)
+
+    n = 0
+    for n, line in enumerate(raw.split("\n"), 1):
+        rest = line
+        while True:
+            if code:
+                m = re.search(r"\{" + code + r"\}", rest)    # a code block ends only at its own tag, with no parameters
+                if not m:
+                    code_lines.append((rest, n))
+                    break
+                if rest[:m.start()].strip():
+                    code_lines.append((rest[:m.start()], n))
+                end_code(n)
+            else:
+                m = next((t for t in JIRA_TAG.finditer(rest) if not t.group("one")), None)
+                if not m or rest[:m.start()].strip():
+                    text_line(rest[:m.start()] if m else rest, n)
+                if not m:
+                    break
+                end_table()
+                lists.clear()
+                if m.group("name"):
+                    code, code_lines, code_start = m.group("name"), [], n
+                else:
+                    quote = not quote
+            rest = rest[m.end():]           # the text after a tag is read like a line of its own
+            if not rest.strip():
+                break
+    if code:
+        end_code(n)
+    end_table()
+    return _jira_blocks(out)
 
 
 FORMATS = {"markdown": markdown, "slack": slack, "jira": jira}
