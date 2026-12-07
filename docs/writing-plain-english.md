@@ -40,11 +40,33 @@ Python 3.10 or later, and the package `markdown-it-py`, which parses the Markdow
 
 ### What it does not check
 
-- A sentence with two ideas, a stiff sentence, and a changed claim. These need a reader.
-- The 20-word limit for a step. A pattern cannot tell which sentence is a step.
-- Noun stacks, a passive with no actor, and "since" or "as" used for a reason. These need a part-of-speech tagger.
-- Idioms and phrasal verbs outside the short lists in `plainlint/words.py`. Add an entry when a real text shows the need.
-- Markup that it has no format for. A text in another markup is read as Markdown, so some findings will be wrong.
+The check finds only what a pattern can find. This list names each rule that only a reader can check, by the section of `SKILL.md` that holds it. Step 5 of the Check section in `SKILL.md` holds the main items, because the skill folder does not hold this file.
+
+- Readers: each rule, because the check does not know the readers.
+- Sentences:
+  - one idea in each sentence, a split at the link word, and no stiff sentence.
+  - at most 20 words in a sentence that tells the reader what to do, or what must be true. A pattern cannot tell which sentences those are.
+  - the word limit in a heading or a table cell. The check counts the words of paragraphs and list items only.
+  - whole sentences, with their articles and the word "that", and the words that a short form leaves out.
+  - the actor as the subject, at most three nouns in a row, and a modifier next to its noun. These need a part-of-speech tagger.
+  - the noun in place of "It", "This" or "That", a result in its own sentence, and at most one aside in brackets. The check gives a hint only for some forms of these.
+- Words:
+  - an unusual word. The check has no list of unusual words.
+  - an idiom, slang or a phrasal verb outside the short lists in `plainlint/words.py`. Add an entry when a real text shows the need.
+  - a verb used as a noun, such as "the ask".
+  - "since", "as" or "once" between two clauses, and "while" for a contrast. A pattern cannot tell a reason or a contrast from a time.
+  - a date or a time in a short form, such as "3/4" or "EOD tomorrow".
+  - the fact that a row of the table needs, such as the year of "3/4". In a rewrite, the fact must come from the source.
+  - a negative question with no contraction, such as "Is the job not running?".
+- Text that stays exactly as written: each rule. In a rewrite, the check finds a missing code span or number.
+- Names: each rule. The check gives a hint only for some forms of "the fix above".
+- Lists: each rule.
+- Sources and guesses: each rule.
+- Rewriting: each rule. The check finds a missing number, code span or link. It counts hedges, conditions and link words, but an equal count does not prove an equal claim.
+- `references/steps-and-tests.md`: each rule.
+- Each `check` finding. A `check` finding is only a hint.
+
+The check has a format only for Markdown, Slack and Jira. The check reads a text in any other markup as Markdown, so some findings will be wrong.
 
 ### Known bugs
 
@@ -52,6 +74,11 @@ Python 3.10 or later, and the package `markdown-it-py`, which parses the Markdow
 - In the comparison of a rewrite with its source, a decimal with no leading zero, such as `.5`. The check reads it as no number. A sign after a letter, as in `UTC-5`, is not a number either, so a change to `UTC+5` gives no finding.
 - Steps numbered "Step 1:" in the source that become a numbered list in the rewrite. The check reports the numbers as missing.
 - Backticks in a Jira text. Jira shows them as they are, but the comparison of a rewrite with its source tells the writer to add them.
+- An arrow in a path in a menu gets a fix when no word near the path shows a menu, as in `Account → Keys has the key`. The check sees a path only after a word such as "Open" or "In", before a word such as "page", or after "Settings". A name with a number, such as `S3`, also gives a fix, because `V1 → V2` is a change and not a path.
+- Some negative questions get the fix "Does not" in place of a fix that moves the "not". Examples are `Doesn't Postgres retry?` and `What doesn't the job retry?`. The meaning stays, but the word order is wrong. A name after the contraction can be a verb, as in `Can't SSH in?`, so the check does not read it as the subject.
+- A question at the end of a statement with no comma before it, as in `The job is running isn't it?`. The check gives the fix "is not", and not the fix that takes out the question at the end.
+- A suggestion in the form of a question, such as `Why don't you restart the job?`. The check gives the literal fix "Why do you not restart the job?". A plain form is a request: "Please restart the job."
+- A text with no full stops, such as plain notes. The check reads several lines as one sentence. Then the check can report a long sentence, or two asides in brackets in one sentence. Only a title line at the start, such as `RUN METADATA`, is split off.
 
 ### Tests
 

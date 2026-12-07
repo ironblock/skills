@@ -6,6 +6,10 @@ and no rule reads inside it. A holder mark that is in the text itself is held as
 Block quotes and code blocks are not read at all. In HTML, the tags, the comments and the code
 are not read, but the text between them is.
 
+A paragraph can hold more than one block. A title line at its start, such as "**What happened**" or "RUN METADATA",
+is a heading. A line that starts with a bold label, such as "**Status:** open", starts a new block when the line before
+it has no end mark. After a full stop, the label line stays in the paragraph, and the paragraph keeps all its sentences.
+
 The text can be in another markup format: formats.py turns it into Markdown first.
 """
 import html
@@ -18,7 +22,7 @@ from markdown_it import MarkdownIt
 from . import formats
 
 HOLDER = re.compile("⟦(\\d+)⟧")
-QUOTATION = re.compile(r'"[^"]{1,400}"|“[^”]{1,400}”')    # a quotation can wrap over a line break
+QUOTATION = re.compile('"[^"\x00\x06]{1,400}"|“[^”\x00\x06]{1,400}”')    # a quotation can wrap over a line break, but not over the end of a block
 ASIDE = re.compile(r"(?<!\w)\([^()]{1,400}\)")   # not a suffix such as "worker(s)"
 FRONTMATTER = re.compile(r"\A---[ \t]*\n[\w-]+[ \t]*:.*?\n---[ \t]*(?:\n|\Z)", re.S)   # its first line is a YAML key
 # The end of a sentence: an end mark, or a quotation that ends with one. A footnote mark can follow it.
@@ -38,8 +42,16 @@ URL = re.compile("https?://(?:\x02[*_]{1,3}\x03|\\([^\\s()<>\"\x00-\x05]*\\)|[^\
                  "(?<![.,:;!?\x03])")
 EMPHASIS = re.compile("\x02([*_]{1,3})\x03")   # the marks of an emphasis: a bare URL can hold them, as in __init__.py
 LINK_OPEN, LINK_CLOSE, BREAK = "\x04", "\x05", "\x00"
+TITLE_BREAK = "\x06"   # the end of a title line: the text before it is a heading, and a new block starts after it
+LINE_END = re.compile("[.!?…][\"”’')\\]]*\\s*$")   # an end mark at the end of a line, with the quotation marks or brackets after it
 TASK = re.compile(r"\A\[[ xX]\][ \t]+")
 PHRASE_WORDS = 25   # a bold line with more words than a sentence may have, or with two sentences, is not a heading: the length rules read it
+# A title line is the first line of a block: one bold or italic phrase, or a line in capital letters ("RUN METADATA").
+# It has at most 8 words and no mark at its end. A short line of plain prose is not a title: it can wrap before a name.
+TITLE_WORDS = 8
+TITLE_END = re.compile(r"[\w)\]\"”’'⟧]$")   # a word, a closing bracket or quotation mark, or a holder
+GOES_ON = {"a", "an", "the", "and", "or", "but", "of", "to", "in", "on", "at", "by", "for", "from", "with", "as", "is", "are",
+           "was", "were", "be", "that", "which", "who", "if", "when", "until", "than", "into", "not", "no"}
 HREF = re.compile(r"""\bhref\s*=\s*["']([^"']*)["']""", re.I)
 HTML_CODE = re.compile(r"<(code|kbd|samp|tt)\b[^>]*>", re.I)
 HTML_SKIP = re.compile(r"<!--.*?-->|<(pre|script|style|textarea|blockquote|code|kbd|samp|tt)\b[^>]*>(.*?)</\1\s*>",
@@ -134,12 +146,54 @@ def _hold_spans(src, hold, doc):
     return QUOTATION.sub(lambda m: hold("quote", m.group(0).replace("\n", " "), m.group(0).count("\n")), text)
 
 
+def _ended(parts):
+    """True when the last line of the flattened parts ends with an end mark, as a sentence does."""
+    line = "".join(parts).rsplit("\n", 1)[-1]
+    return bool(LINE_END.search(EMPHASIS.sub("", line).replace(LINK_OPEN, "").replace(LINK_CLOSE, "")))
+
+
+def _starts_label(children, i):
+    """True when the inline children from i on start with a bold label, such as "**Status:**" or "**Owner**:".
+
+    A line that starts with a bold label is a field of a list, such as "**Status:** open". After a line with no end mark,
+    it starts a new block. After a full stop, it stays in the paragraph, because Markdown shows the two lines as one paragraph.
+    """
+    while i < len(children) and children[i].type == "text" and not children[i].content.strip():
+        i += 1
+    if i >= len(children) or children[i].type != "strong_open":
+        return False
+    label = ""
+    for j in range(i + 1, len(children)):
+        c = children[j]
+        if c.type == "strong_close":
+            after = children[j + 1].content if j + 1 < len(children) and children[j + 1].type == "text" else ""
+            return bool(label.strip()) and (label.rstrip().endswith(":") or after.startswith(":"))
+        if c.type != "text":
+            return False   # code, a link or a line break in the bold text: not a label
+        label += c.content
+    return False
+
+
+def _emphasis_title(children, i):
+    """True when the line break at i ends a title line that is one bold or italic phrase, such as "**What happened**",
+    and the next line starts a sentence. Only the first line of a block can be a title."""
+    kids = [c for c in children[:i] if not (c.type == "text" and not c.content.strip())]
+    close = {"strong_open": "strong_close", "em_open": "em_close"}
+    if len(kids) < 3 or kids[0].type not in close or kids[-1].type != close[kids[0].type] \
+            or any(c.type != "text" for c in kids[1:-1]) or not _title("".join(c.content for c in kids[1:-1])):
+        return False
+    after = next((c for c in children[i + 1:] if c.type not in ("text", "strong_open", "em_open", "link_open") or c.content.strip()),
+                 None)   # the first text or code of the next line, in bold or in a link too
+    return after is not None and (after.type == "code_inline" or (after.type == "text" and _starts_sentence(after.content, 0)))
+
+
 def _flatten(inline, doc):
-    """One inline token to (text with holders, held)."""
+    """One inline token to (text with holders, held). A BREAK or a TITLE_BREAK in the text is the end of a block."""
     held = []
     hold = _holder(held)
-    parts, at, code = [], 0, None   # code: [tag, opening tag, parts, line breaks] in <code> … </code>
-    for c in inline.children or []:
+    children = inline.children or []
+    parts, at, code, breaks = [], 0, None, 0   # code: [tag, opening tag, parts, line breaks] in <code> … </code>
+    for i, c in enumerate(children):
         if code:
             if c.type == "html_inline" and re.fullmatch(rf"</{code[0]}\s*>", c.content, re.I):
                 doc.code.append("".join(code[2]))
@@ -158,7 +212,9 @@ def _flatten(inline, doc):
             doc.code.append(c.content)
             parts.append(hold("code", f"`{c.content}`", lines))
         elif c.type in ("softbreak", "hardbreak"):
-            parts.append("\n")
+            parts.append("\n" + (TITLE_BREAK if not breaks and _emphasis_title(children, i)
+                                 else BREAK if _starts_label(children, i + 1) and not _ended(parts) else ""))
+            breaks += 1
         elif c.type == "image":
             alt = c.content or "image"
             parts.append(hold("image", " ".join(alt.split()), alt.count("\n")))
@@ -233,6 +289,23 @@ def _starts_sentence(text, at):
     return bool(rest) and (rest[0].isupper() or bool(SENTENCE_START.match(rest)) or (quoted and rest[0].isalpha()))
 
 
+def _title(line):
+    """True when a line has the length and the end of a title."""
+    words = line.split()
+    return 0 < len(words) <= TITLE_WORDS and bool(TITLE_END.search(line.strip())) and words[-1].lower() not in GOES_ON
+
+
+def _capitals_title(text):
+    """The text with a TITLE_BREAK after its first line when that line is all in capital letters, such as "RUN METADATA".
+    A line with fewer than 4 letters, such as "OK" or "AWS", is not a title: it can be the first word of a sentence."""
+    first, _, rest = text.partition("\n")
+    letters = [ch for ch in HOLDER.sub("", first) if ch.isalpha()]
+    if rest.strip() and not rest.startswith((BREAK, TITLE_BREAK)) and _title(first) and len(letters) >= 4 \
+            and all(ch.isupper() for ch in letters):
+        return first + "\n" + TITLE_BREAK + rest
+    return text
+
+
 def _split(text, held):
     """(start, sentence) for each sentence of a flattened block."""
     cuts, start = [], 0
@@ -289,12 +362,18 @@ def parse(raw, fmt="markdown"):
             text, held = _flatten(t, doc)
             if context == "item":
                 text = TASK.sub("", text)   # a task box, checked or not, is not a word
+            if context in ("paragraph", "item"):
+                text = _capitals_title(text)
             top = t.map[0] if t.map else 0
-            first = line_of(top)
-            sents = [Sentence(s, line_of(top + text[:at].count("\n")), held) for at, s in _split(text, held)]
             kids = [c.type for c in t.children or [] if not (c.type == "text" and not c.content.strip())]
-            bold = context == "paragraph" and len(kids) >= 3 and kids[0] == "strong_open" and kids[-1] == "strong_close" \
-                and kids.count("strong_open") == 1 and len(sents) == 1 and sents[0].words() <= PHRASE_WORDS
-            if sents:   # a line that is one bold phrase, such as "**Impact:**", works as a heading
-                doc.blocks.append(Block("heading" if bold else context, first, sents, bold_line=bold))
+            # A title line is a heading, and each line that starts with a bold label is a block of its own.
+            parts = re.split(f"([{BREAK}{TITLE_BREAK}])", text)
+            for piece, end in zip(parts[::2], parts[1::2] + [""]):
+                sents = [Sentence(s, line_of(top + piece[:at].count("\n")), held) for at, s in _split(piece, held)]
+                bold = len(parts) == 1 and context == "paragraph" and len(kids) >= 3 and kids[0] == "strong_open" \
+                    and kids[-1] == "strong_close" and kids.count("strong_open") == 1 and len(sents) == 1 \
+                    and sents[0].words() <= PHRASE_WORDS
+                if sents:   # a line that is one bold phrase, such as "**Impact:**", works as a heading
+                    doc.blocks.append(Block("heading" if bold or end == TITLE_BREAK else context, line_of(top), sents, bold_line=bold))
+                top += piece.count("\n")
     return doc
