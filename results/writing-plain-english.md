@@ -14,6 +14,8 @@ This file records the tests of the skill and of its check. The file holds no tex
 - **Method:** the writer rewrote each text with a draft of the skill. A judge compared each rewrite with its source. A rewrite changed a claim when a reader who did not see the session would act or believe differently. A change in how sure the reader is also counts.
 - **Result for the eighth draft:** 1 rewrite of 10 changed a claim. On average, the rewrites were 1.26 times as long as their sources.
 - **Result for draft 9b (2026-12-04):** the same, 1 of 10 and 1.26. Draft 9b does not have the reader rule. With both drafts, the rewrite that changed a claim was of the same text.
+- **Texts that tuned the drafts:** while the eighth draft was tuned, eight earlier forms of it rewrote these same 10 texts. Each form changed a claim in 0 to 2 of them. The third draft also changed a claim in 1 of 10.
+- So the eighth draft, and draft 9b that comes from it, were tested on the texts that tuned the eighth draft. Also, this count did not tell the drafts apart.
 - **No comparison with no skill:** no writer without the skill rewrote these 10 texts. So this test cannot show whether the skill keeps the claims better than no skill.
 - **Old drafts:** both drafts are older than the skill in this repository. For example, neither has the reader rule or the fresh reader in the Check section. No test of tickets used the present skill.
 - **Other tickets (2026-12-02):** the only rewrites with no skill are of 4 other tickets, with one try for each arm. With no skill, 4 of 4 rewrites changed a claim. With either of two early drafts of the skill, 0 of 4 did.
@@ -46,7 +48,8 @@ This file records the tests of the skill and of its check. The file holds no tex
 - Each form of draft 9 had both faults in 0 of 14. So the change came with draft 9a, which does not have the reader rule.
 - The writer with no skill gave no actor for a request in 3 of 14 summaries. Each arm with the skill did that in 0 of 14.
 - Each arm with a writer left an abbreviation unexplained in 12 to 14 summaries of 14.
-- Drafts 9b and 9c differ by one rule. Their scores for the first 100 words differ by 8 points: 60% and 52%. In the tests of 2026-12-06, "No skill" scored 60% in batch 1 and 65% in batch 2. So at this size, that score cannot rank two drafts.
+- Drafts 9b and 9c differ by one rule. Their scores for the first 100 words differ by 8 points: 60% and 52%. That gap can come from chance. When the 14 summaries of each arm were drawn again at random, 95% of the gaps were between -5 and +20 points.
+- Also, in the tests of 2026-12-06, the writer with no skill ran twice with the same judge. On what to do in the first 100 words, it scored 66% and 77%. So two runs of the same arm differed by 11 points. So at this size, a score for the first 100 words cannot rank two drafts.
 - The section "Other measures of the chat summaries" gives the rest of the measures of this test.
 
 ## The rule for readers (2026-12-04)
@@ -93,8 +96,13 @@ Step 4 of the Check section of `SKILL.md` now asks the writer to give a text of 
 - The skill also asks the writer to give the reviewer the terms that each group knows. This test did not give them.
 - **Batches:** the arms ran in two batches. Each batch has its own runs of "No skill" and "Skill".
 - **Judge:** the Fable judge scored only part of batch 2: the answers for 23 of its 91 summaries, and the faults in 22. So Claude Opus 5.5 judged both batches again, and the tables of this section use the Opus judge. The section "The two judges" below compares them.
-- **Arms:** "Skill" is the skill at commit `888b8d0`, which has the reader rule. "Plain review" asks the reviewer what it would change. "Narrow review" asks only where a reader could misread the text, could not tell what to do, or would find a contradiction. It asks for no new content.
-- "Strict writer" tells the writer to add no claim, request, explanation or statement of what is not known, unless its notes give it. The narrow review always had the strict writer.
+- **Arms:** "Plain review" asks the reviewer what it would change. "Narrow review" asks only where a reader could misread the text, could not tell what to do, or would find a contradiction. It asks for no new content.
+- "Strict writer" tells the writer to add no claim, request, explanation or statement of what is not known, unless its notes give it. In each arm with the strict writer, this instruction was in step 4 of the skill. The prompt of the bench for the revision also had it. The narrow review always had the strict writer.
+- **The skill of each arm:**
+  - "Skill" in both batches and "Skill, plain review" in batch 1 used the skill at commit `888b8d0`, which has the reader rule.
+  - "Skill, narrow review" used the skill at commit `7526536`. This commit adds the narrow review and the strict writer to step 4.
+  - "Skill, plain review, strict writer" used a draft that is `7526536` with the request of the plain review. This draft is not in the history of this repository.
+- **Tuning:** the skill at `888b8d0` comes from draft 9d, and the forms of draft 9 were tuned on these same 7 cases. So the scores of the arms with the skill may be higher than on new cases.
 - Template also ran in each batch, and got 57% and 55% of the answers right. The table does not show it.
 
 | Arm | Batch | Answers right | Answers right, first 100 words | What to do | What to do, first 100 words | Faults in each summary | Unsupported claims in each summary | Words |
@@ -121,7 +129,7 @@ Step 4 of the Check section of `SKILL.md` now asks the writer to give a text of 
 
 ### The two judges
 
-In batch 1, the Fable judge and the Opus judge scored the same summaries and the same answers. This table gives each measure by each judge, as "Fable / Opus".
+In batch 1, the Fable judge and the Opus judge scored the same summaries and the same answers. This table gives each measure by each judge, as "Fable / Opus". Template is left out of this section, as in the table of the section "Effect on the writer".
 
 | Arm | Answers right | Answers right, first 100 words | What to do | What to do, first 100 words | Faults in each summary | Unsupported claims in each summary |
 |---|---|---|---|---|---|---|
@@ -133,9 +141,9 @@ In batch 1, the Fable judge and the Opus judge scored the same summaries and the
 - **Direction:** the 4 arms make 6 pairs. With 6 measures, that gives 36 differences between two arms. On the means before rounding, the judges agreed on the direction of 33 of the 36.
 - They gave opposite directions for 2 differences. One is the faults of "Skill" against "Skill, plain review". The other is the unsupported claims of "No skill" against "Skill, plain review".
 - For 1 more difference, the Opus judge gave both arms the same score. The difference is in answers right in the first 100 words, for the two arms with a plain review.
-- **Answer by answer:** the judges gave the same score to 952 of 996 answers on the full text. On the first 100 words, they gave the same score to 527 of 576 answers. They gave the same verdict on 794 of 840 faults.
-- **Batch 2:** on the 23 summaries that both judges scored, they gave the same score to 250 of 253 answers.
-- On how sure a summary is, the judges gave the same verdict for 77 of 84 summaries. The next section gives the counts for each arm.
+- **Answer by answer, batch 1:** the judges gave the same score to 952 of 996 answers on the full text. On the first 100 words, they gave the same score to 527 of 576 answers. They gave the same verdict on 794 of 840 faults.
+- On how sure a summary is, the judges gave the same verdict for 77 of 84 summaries in batch 1. The next section gives the counts for each arm.
+- **Batch 2:** both judges scored the answers for 21 summaries, and the faults in 20. They gave the same score to 229 of 231 answers, and the same verdict on 180 of 200 faults. On how sure a summary is, they agreed for 19 of 20 summaries.
 
 ## Other measures of the chat summaries
 
@@ -176,7 +184,9 @@ On 2026-12-06, with the Opus judge:
 - 5 of these 7 summaries are of one case. In batch 1, the Fable judge found 0 of 21 for "Skill". So this result depends on the judge.
 - On 2026-12-04, no summary by a writer was more sure than its notes. Template was in 3 of 7.
 - A judge also found 4 summaries less sure than their notes. The 4 are 1 summary each of drafts 9b, 9c and 9d, and 1 of "Skill, plain review" in batch 1.
-- **Unknown terms:** with the skill, a reader found fewer unknown terms on average. The means were 5.68 against 7.02 in batch 1, and 5.30 against 6.89 in batch 2.
+- **Unknown terms:** on 2026-12-06, a reader found fewer unknown terms with the skill. The means were 5.68 against 7.02 in batch 1, and 5.30 against 6.89 in batch 2.
+- On 2026-12-04, drafts 9a, 9b and 9d had fewer unknown terms than no skill. The eighth draft and draft 9c had about as many.
+- On 2026-12-04, the judge also found an unexplained abbreviation in 12 to 14 summaries of 14, in each arm with a writer. So with the skill, fewer terms were unknown, but some were still unknown in most summaries.
 
 The note leaves out these measures of the bench:
 
@@ -194,13 +204,21 @@ The note leaves out these measures of the bench:
 
 - **Method:** six agents each tried one area of the check with realistic inputs. The areas were the Slack format, the Jira format, Markdown parsing, the rules, the comparison of a rewrite with its source, and the command line.
 - **Verification:** for each report of a bug, one more agent tried to reproduce it. Another agent tried to show that the behaviour was intended. A report counted only when both reproduced it and the second agent called it a defect. A last agent looked for areas that nobody had tried.
-- **Result:** the six agents made 105 reports, and 87 were confirmed. The last agent made 15 more reports, and no other agent verified them. So there were 102 reports in all.
+- **Result:** the six agents made 105 reports. Of these, 87 were confirmed and 18 were not. The last agent made 15 more reports, and no other agent verified them.
+- So the agents made 120 reports in all. Of these, 102 went to the fixes: the 87 confirmed reports and the 15 of the last agent.
 - **Duplicates:** some reports describe the same bug. For example, agents in four areas each reported the same crash, and one agent fixed the four reports with one change. The data does not mark every duplicate, so this note gives no count of distinct bugs.
 - **Examples of serious bugs:** the check read part of a text as code, and gave no warning. This happened after a Slack code fence on a line with other text, and after a Jira code block inside a quote. Also, a URL at the end of a sentence took the full stop, so the check read two sentences as one.
-- **Fixes:** one agent for each area fixed the bugs of that area, and added tests. Of the 102 reports, the agents fixed 95, fixed 4 in part, and left 3. The tests went from 30 to 134.
-- Later fixes closed 1 of the 3 reports that were left, and 2 of the 4 parts. `docs/writing-plain-english.md` lists the 4 that are left, under "Known bugs".
+- **Fixes:** one agent for each area fixed the bugs of that area, and added tests. One fix can close more than one report. Of the 102 reports, the agents fixed 95, fixed 4 in part, and left 3. The tests went from 30 to 134.
+- Later fixes closed 1 of the 3 reports that were left, and 2 of the 4 parts. `docs/writing-plain-english.md` lists the 4 that are left, with other known bugs, under "Known bugs".
 - **Comparison on the bench:** the old and the new check ran on 905 texts. Of these, 901 came from the bench, and 4 are the Markdown files of this repository. Judges compared samples of each kind of change.
 - Of 106 samples, the new check was better on 92, worse on 7, and the same on 7. For each kind of change, a second judge tried to show a wrong verdict, and found none.
 - The 7 worse samples had 4 causes. 3 of the causes are now fixed, with a test for each.
 - The 4th cause is left. An aside in brackets can now go over two lines, as it should. But in a text with no full stops, the check reads several lines as one sentence. So the check can count two asides on different lines as two asides in one sentence.
-- After the fixes, the comparison ran again on the same 905 texts, with no error. Nobody judged its samples again. The tests are now 142.
+- After the fixes, the comparison ran again on the same 905 texts, with no error. Nobody judged its samples again. At that time, there were 142 tests.
+
+### Wrong fixes on correct text (2026-12-06)
+
+- **Bugs:** a review of the skill found that the check gave a "fix" line for some correct text. For example, it told the writer to change "Isn't the job running?" to "Is not the job running?". The Words table gives "Is the job running?".
+- Other examples were "per se", an arrow in a path in a menu, and an "etc." that the source of a rewrite also has.
+- **Fixes:** each of these now gets the right finding or none, with a test for each. The tests went from 142 to 165.
+- **Comparison on the bench:** the old and the new check ran on 1,419 texts from the bench, with no error. The findings changed for 5 texts. The session that made the fixes read each change, and found each one right. No second judge checked these verdicts.

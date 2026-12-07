@@ -13,11 +13,17 @@ The skill is for writing or rewriting text that a person will read without your 
 
 The skill was tuned on tickets and issues that agents wrote, and later on invented chat summaries. A model rewrote each ticket with a draft of the skill, and a judge compared each rewrite with its source.
 
-A rewrite changed a claim when a reader who did not see the session would act or believe differently. A change in how sure the reader is also counts. With each of two drafts from 2026-12-04, 1 of 10 rewrites changed a claim.
+A rewrite changed a claim when a reader who did not see the session would act or believe differently. A change in how sure the reader is also counts. With each of two drafts from 2026-12-04, 1 of 10 rewrites changed a claim. The drafts were tuned on these same 10 tickets.
 
 No writer without the skill rewrote those 10 texts. This test does not compare the skill with no skill.
 
-In the tests on chat summaries, the later drafts of the skill gave summaries with fewer writing faults and fewer unsupported claims. Reader models answered 2 to 3 points fewer questions right with the skill. These tests are too small to show whether that gap is real. `results/writing-plain-english.md` records each test and its limits.
+In the tests on chat summaries, the later drafts of the skill gave summaries with fewer writing faults and fewer unsupported claims. But the skill was tuned on the same cases, and on the faults that the judge looks for.
+
+Reader models answered 2 to 3 points fewer questions right with the skill. On the questions about what to do, the gap was 4 to 8 points. They also gave more wrong answers with the skill: 11 of 498, against 1 of 498 without it. No group of readers scored higher with the skill.
+
+One judge found that 7 of 42 summaries with the skill were more sure of the cause than their notes. Without the skill, it found 0 of 42. On the summaries that both judges read, the other judge did not find this.
+
+These tests are too small to show whether these gaps are real. `results/writing-plain-english.md` records each test and its limits.
 
 To use it, copy the folder `skills/writing-plain-english` into the skills folder of your harness. Copy only that folder: the tests and the documentation stay here.
 
