@@ -99,7 +99,7 @@ def _sentence_findings(block, s):
         out.append(Finding(level, s.line, rule, text))
 
     if ";" in t:
-        add("fix", "semicolon", f'"{s.shown()[:60]}…": write two sentences.')
+        add("fix", "semicolon", f'"{_flat(s.shown())[:60]}…": write two sentences.')
     for m in ARROW.finditer(t):
         add("fix", "arrow", f'"{m.group(0)}": write the verb in words ("When the disk is full, the upload stops.").')
     for m in CONTRACTION.finditer(t):
@@ -143,11 +143,11 @@ def _sentence_findings(block, s):
     for m in IDIOM.finditer(t):
         add("check", "idiom", f'"{_flat(m.group(0))}": write a common word with its literal meaning.')
     if len(ASIDE.findall(t)) > 1:
-        add("check", "asides", f'"{s.shown()[:50]}…": {len(ASIDE.findall(t))} asides in brackets. Give one its own sentence.')
+        add("check", "asides", f'"{_flat(s.shown())[:50]}…": {len(ASIDE.findall(t))} asides in brackets. Give one its own sentence.')
     if _prose(block):
         n = s.words()
         if n > MAX_WORDS:
-            add("fix", "long-sentence", f'{n} words, and a sentence has at most {MAX_WORDS}: "{s.shown()[:60]}…". Split it at its link word.')
+            add("fix", "long-sentence", f'{n} words, and a sentence has at most {MAX_WORDS}: "{_flat(s.shown())[:60]}…". Split it at its link word.')
     return out
 
 
@@ -161,7 +161,7 @@ def check(doc):
             what = "list item" if block.kind == "item" else "paragraph"
             out.append(Finding("fix", block.line, "long-paragraph",
                                f"{len(block.sentences)} sentences, and a {what} has at most {MAX_SENTENCES}: "
-                               f'"{block.sentences[0].shown()[:50]}…". Start a new {what}.'))
+                               f'"{_flat(block.sentences[0].shown())[:50]}…". Start a new {what}.'))
     seen, unique = set(), []
     for f in out:
         if (f.line, f.rule, f.text) not in seen:

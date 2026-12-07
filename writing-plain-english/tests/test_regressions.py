@@ -38,6 +38,12 @@ class Regressions(unittest.TestCase):
                 "well over the limit of twenty five words.**\n")
         self.assertIn(("long-sentence", 1), findings(text))
 
+    def test_an_excerpt_is_on_one_line(self):
+        text = "RUN METADATA\ntask: land (both runs)\nland copies uploads from the bucket (AWS account\nfleet-upload) to the raw bucket.\n"
+        shown = [f.text for f in rules.check(document.parse(text)) if f.rule == "asides"]
+        self.assertEqual(len(shown), 1)
+        self.assertNotIn("\n", shown[0])
+
     def test_a_plural_suffix_is_not_an_aside(self):
         d = document.parse("The worker(s) restart the job(s) after the deploy.")
         self.assertEqual([s.words() for _, s in d.sentences("paragraph")], [8])
