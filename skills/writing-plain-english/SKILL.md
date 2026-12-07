@@ -15,7 +15,7 @@ When the text has steps, a test, or conditions for when work is done, read [refe
 
 ## Readers
 
-In your own text:
+These rules are for your own text. In a rewrite, the source decides the order and the terms, even for mixed readers. If a group needs another order, say so in your reply.
 
 - Before you write, name the groups that will read the text, and what each group must do with it.
 - Find which terms every group knows:
@@ -63,6 +63,8 @@ In your own text:
 | "~200ms", "3/4", "EOD tomorrow" | "about 200 ms", "2026-03-04", "17:00 JST on 2026-03-05" |
 | "isn't", "Isn't the job running?" | "is not", "Is the job running?" |
 | a semicolon, or an arrow used as a verb ("Disk full → upload stopped") | two sentences, or "When the disk is full, the upload stops." |
+
+Some rows need a fact, such as the year of "3/4", the time zone of "EOD" or the items that "etc." stands for. In a rewrite, take the fact only from the source. If you do not have the fact, keep the short form, and name it in your reply.
 
 ## Text that stays exactly as written
 
@@ -121,7 +123,7 @@ Change the structure in these cases:
 
 | Thought | What to do |
 |---|---|
-| "This sentence is short and clear, so I will leave it." | Apply the Words table to it. Keep only its structure. |
+| "This sentence is short and clear, so I will leave it." | Check its words against Sentences and Words. Keep its structure. |
 | "The author chose this word." | The reader did not. Change it, unless it is in "Text that stays exactly as written". |
 | "The plain form sounds stiff." | Restructure the sentence. |
 | "The reader needs a summary first." | The title and the first section of the source give it. |
@@ -133,21 +135,25 @@ Change the structure in these cases:
    - Your own text: `python3 <this skill's folder>/check.py NEW.md`
    - A rewrite: `python3 <this skill's folder>/check.py OLD.md NEW.md`
    - If the text is not Markdown, add its format: `--format slack` for a Slack message, or `--format jira` for Atlassian wiki markup.
-   - If the check prints that it did not run, tell the user what it needs. Then check the text against Sentences and Words by reading. Do not say that the check passed.
-2. Do what each "fix" line says. If a long sentence must stay whole, name it in your reply.
+   - If you cannot run commands, or the check did not run, check the text against Sentences and Words by reading. In your reply, say that the check did not run. If it printed what it needs, tell the user.
+2. Do what each "fix" line says. If a sentence must stay whole, or a fix needs a fact that you do not have, keep the text. Name it in your reply.
 3. Read each "check" line and decide. A "check" line is a hint.
 4. Get a reader who was not there. What you know hides the gaps in the text from you.
    - If the text has more than about 100 words and you can start a subagent, start one. Ask it to list where a reader could misread the text, could not tell what to do, or would find a contradiction. Ask it not to suggest new content.
    - Put the text itself in the prompt of the subagent. Add only the groups of readers, the terms that each group knows, and what the text is for. Do not give it a path, your notes, your sources or this skill.
    - The subagent did not see your notes or sources. Change the text only where an item shows a real problem and your notes or sources support the change. Do not add a claim, a request, an explanation or a statement about what is not known, unless your notes or sources give it.
    - In your reply, say which items you did not take.
-   - If the text is shorter, read it again as someone who was not there.
-   - If the text is longer and you cannot start a subagent, read it again in the same way. In your reply, say that no fresh reader read the text.
-5. Read the text for what the check does not find:
+   - If the text is shorter, or you cannot start a subagent, read it again as someone who was not there. In your reply, say that no fresh reader read the text.
+5. Read the text for the faults that the check cannot see. "0 to fix" does not mean that the text is done. Look for:
    - a sentence with two ideas, or a stiff sentence.
-   - a step of more than 20 words.
-   - an idiom outside its short list.
-   - a changed claim.
+   - a step or a rule of more than 20 words.
+   - a sentence of more than 25 words in a heading or a table cell.
+   - a noun stack, a passive with a known actor, or a verb used as a noun.
+   - "since", "as", "once" or "while" between two clauses, or a date or a time in a short form.
+   - an idiom or a phrasal verb that the check did not name.
+   - a term that a group does not know and the text does not explain, or two names for one thing.
+   - reasoning in a list, a claim with no source, or a guess that reads as a fact.
+   - in a rewrite, a changed claim, hedge, condition or order.
 
 ## Example of a rewrite
 
@@ -161,7 +167,8 @@ After:
 >
 > - `deploy.log` shows `ENOSPC` on `/var/spool`.
 > - Dana says that the spool was resized last week.
-> - So the resize probably dropped the quota override. This cause is a guess.
+>
+> So the resize probably dropped the quota override. This cause is a guess.
 >
 > There are two options:
 >
@@ -177,4 +184,4 @@ After:
 >   - the running export is not killed.
 > - `make check` passes.
 
-The findings and the options are parallel, so they are lists. The comparison of the options is reasoning, so it stays in sentences. The source has no headings and no steps, so the rewrite adds none.
+The findings and the options are parallel, so they are lists. The guess about the cause and the comparison of the options are reasoning, so they stay in sentences. The source has no headings and no steps, so the rewrite adds none.

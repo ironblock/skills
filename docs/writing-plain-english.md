@@ -40,11 +40,30 @@ Python 3.10 or later, and the package `markdown-it-py`, which parses the Markdow
 
 ### What it does not check
 
-- A sentence with two ideas, a stiff sentence, and a changed claim. These need a reader.
-- The 20-word limit for a step. A pattern cannot tell which sentence is a step.
-- Noun stacks, a passive with no actor, and "since" or "as" used for a reason. These need a part-of-speech tagger.
-- Idioms and phrasal verbs outside the short lists in `plainlint/words.py`. Add an entry when a real text shows the need.
-- Markup that it has no format for. A text in another markup is read as Markdown, so some findings will be wrong.
+The check finds only what a pattern can find. This list names each rule that only a reader can check, by the section of `SKILL.md` that holds it. Step 5 of the Check section in `SKILL.md` holds the main items, because the skill folder does not hold this file.
+
+- Readers: each rule, because the check does not know the readers.
+- Sentences:
+  - one idea in each sentence, a split at the link word, and no stiff sentence.
+  - at most 20 words in a sentence that tells the reader what to do, or what must be true. A pattern cannot tell which sentences those are.
+  - the word limit in a heading or a table cell. The check counts the words of paragraphs and list items only.
+  - whole sentences, with their articles and the word "that", and the words that a short form leaves out.
+  - the actor as the subject, at most three nouns in a row, and a modifier next to its noun. These need a part-of-speech tagger.
+- Words:
+  - an idiom, slang or a phrasal verb outside the short lists in `plainlint/words.py`. Add an entry when a real text shows the need.
+  - a verb used as a noun, such as "the ask".
+  - "since", "as" or "once" between two clauses, and "while" for a contrast. A pattern cannot tell a reason or a contrast from a time.
+  - a date or a time in a short form, such as "3/4" or "EOD tomorrow".
+  - a negative question with no contraction, such as "Is the job not running?".
+- Text that stays exactly as written: each rule. In a rewrite, the check finds a missing code span or number.
+- Names: one name for each thing, no new label, and an explanation for each term that a group does not know. The check gives a hint only for some forms of "the fix above".
+- Lists: each rule.
+- Sources and guesses: each rule.
+- Rewriting: each rule. The check finds a missing number, code span or link. It counts hedges, conditions and link words, but an equal count does not prove an equal claim.
+- `references/steps-and-tests.md`: each rule.
+- Each `check` finding. A `check` finding is only a hint.
+
+The check has a format only for Markdown, Slack and Jira. The check reads a text in any other markup as Markdown, so some findings will be wrong.
 
 ### Known bugs
 
