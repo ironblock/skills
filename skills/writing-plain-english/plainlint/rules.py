@@ -92,7 +92,17 @@ def _expand(c, after=""):
     return None
 
 
-def _question_fix(t, m):
+def _positive_example(word, rest, shown):
+    """The question of m with word in place of m, up to the end of its clause: "Doesn't the export retry?" gives
+    "Does the export retry?". shown turns holders back into the text of the source."""
+    clause = re.split(r"\?|,|\s(?:and|or|but)\s", rest, maxsplit=1)[0]
+    example = _flat(shown(word + clause.rstrip())) + "?"
+    if len(example) <= 60:
+        return example
+    return example[:59].rsplit(" ", 1)[0] + "…"   # cut at a word
+
+
+def _question_fix(t, m, shown=lambda x: x):
     """The fix for the negative contraction m in the question t, as (True when the fix takes out the "not", the fix).
     None when the usual fix applies ("is not"). A subject must come right after m: with no subject, as in
     "Can't sign in?" or "Don't merge this, OK?", the question has no "not" to take out without a change of meaning."""
@@ -105,8 +115,9 @@ def _question_fix(t, m):
     word = word and (word[0].upper() + word[1:] if c[0].isupper() else word)
     before = t[:m.start()]
     if QUESTION_LEAD.fullmatch(before):   # the Words table of SKILL.md: "Isn't the job running?" becomes "Is the job running?"
-        return True, (f'write "{word}", with no "not" in the question' if word else 'write the question with no "not"') + \
-            ' ("Is the job running?")'
+        if not word:
+            return True, 'write the question with no "not" ("Is the job running?")'
+        return True, f'write "{word}", with no "not" in the question ("{_positive_example(word, rest, shown)}")'
     if not word:
         return None
     if WH_LEAD.fullmatch(before):   # with no "not", "Why isn't the job running?" asks the opposite
@@ -115,7 +126,7 @@ def _question_fix(t, m):
         tag = _flat(c + rest[:subject.end()])
         return True, f'write the question with no "{tag}" at the end ("Is the job running?")'
     if CLAUSE_LEAD.search(before) and (low not in words.BE or subject.group(1).lower() in words.PRONOUNS):
-        return True, f'write "{word}", with no "not" in the question ("Is the job running?")'
+        return True, f'write "{word}", with no "not" in the question ("{_positive_example(word, rest, shown)}")'
     return None
 
 
@@ -232,7 +243,7 @@ def _sentence_findings(block, s):
         add("check", "arrow", f'"{_flat(s.shown(t[start:end]))}": if this is a path in a menu, it can stay. '
                               f'If an arrow stands for a verb, write the verb in words.')
     for m in CONTRACTION.finditer(t):
-        question = _question_fix(t, m)
+        question = _question_fix(t, m, s.shown)
         if question:
             add("fix", "contraction", f'"{m.group(0)}": {question[1]}.')
             continue

@@ -150,21 +150,13 @@ Change the structure in these cases:
    - The subagent did not see your notes or sources. Change the text only where an item shows a real problem and your notes or sources support the change. Do not add a claim, a request, an explanation or a statement about what is not known, unless your notes or sources give it.
    - In your reply, say which items you did not take.
    - If the text is shorter, or you cannot start a subagent, read it again as someone who was not there. In your reply, say that no fresh reader read the text.
-5. Read the text for the faults that the check cannot see. "0 to fix" does not mean that the text is done. Look for:
+5. Read the text again against Sentences, Words and Names. The check finds only some of their faults, so "0 to fix" does not mean that the text is done. Look most for:
    - a sentence with two ideas, or a stiff sentence.
    - a step or a rule of more than 20 words.
-   - a sentence of more than 25 words in a heading or a table cell.
-   - a noun stack, a passive with a known actor, or a verb used as a noun.
-   - "It", "This" or "That" that stands for a thing in the sentence before.
-   - a result that is not in its own sentence, or more than one aside in brackets in a sentence.
-   - "since", "as" or "once" between two clauses, "while" for a contrast, or a date or a time in a short form.
-   - an unusual word, an idiom, slang or a phrasal verb. The check names only a few idioms and phrasal verbs.
-   - reasoning in a list.
-   - in your own text:
-     - a term that Names says to explain, with no explanation.
-     - two names for one thing.
-     - a claim with no source, or a guess that reads as a fact.
-   - in a rewrite, a changed claim, hedge, condition or order.
+   - a noun stack, a passive with a known actor, or "It" or "This" for a thing in the sentence before.
+   - an unusual word, an idiom or a phrasal verb.
+   - in your own text: a term with no explanation, or a guess that reads as a fact.
+   - in a rewrite: a changed claim, hedge, condition or order.
 
 ## Example of a rewrite
 

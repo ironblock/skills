@@ -66,21 +66,31 @@ class Words(unittest.TestCase):
 
     def test_a_question_that_starts_with_a_negative_contraction(self):
         # The Words table of SKILL.md: "Isn't the job running?" becomes "Is the job running?", with no "not".
-        for text, c, word in (("Isn't the job running?", "Isn't", "Is"), ("Doesn't the export retry?", "Doesn't", "Does"),
-                              ("Can't the worker retry?", "Can't", "Can"), ("Won't the job retry?", "Won't", "Will"),
-                              ("Aren’t the tests green?", "Aren’t", "Are"), ("But isn't the job running?", "isn't", "is"),
-                              ("(Shouldn't the export retry?)", "Shouldn't", "Should"), ("Isn't it running?", "Isn't", "Is"),
-                              ("Isn't there a retry?", "Isn't", "Is"), ("Don't you see the key?", "Don't", "Do"),
-                              ("If it fails, doesn't the worker retry?", "doesn't", "does"),
-                              ("The fix works, but isn't it slow?", "isn't", "is")):
+        # The example is the question of the text itself, up to the end of its clause.
+        for text, c, word, example in (
+                ("Isn't the job running?", "Isn't", "Is", "Is the job running?"),
+                ("Doesn't the export retry?", "Doesn't", "Does", "Does the export retry?"),
+                ("Can't the worker retry?", "Can't", "Can", "Can the worker retry?"),
+                ("Won't the job retry?", "Won't", "Will", "Will the job retry?"),
+                ("Aren’t the tests green?", "Aren’t", "Are", "Are the tests green?"),
+                ("But isn't the job running?", "isn't", "is", "is the job running?"),
+                ("(Shouldn't the export retry?)", "Shouldn't", "Should", "Should the export retry?"),
+                ("Isn't it running?", "Isn't", "Is", "Is it running?"),
+                ("Isn't there a retry?", "Isn't", "Is", "Is there a retry?"),
+                ("Don't you see the key?", "Don't", "Do", "Do you see the key?"),
+                ("If it fails, doesn't the worker retry?", "doesn't", "does", "does the worker retry?"),
+                ("The fix works, but isn't it slow?", "isn't", "is", "is it slow?"),
+                ("Doesn't the job write `out.csv`?", "Doesn't", "Does", "Does the job write `out.csv`?"),
+                ("Doesn't the export job that runs at night retry each table that failed?", "Doesn't", "Does",
+                 "Does the export job that runs at night retry each table…")):
             with self.subTest(text=text):
                 self.assertEqual(said(text, "contraction"),
-                                 [f'"{c}": write "{word}", with no "not" in the question ("Is the job running?").'])
+                                 [f'"{c}": write "{word}", with no "not" in the question ("{example}").'])
         self.assertEqual(said("Ain't the job done?", "contraction"),
                          ['"Ain\'t": write the question with no "not" ("Is the job running?").'])
         self.assertEqual(said("Isn't the job running, and doesn't it retry?", "contraction"),
                          ['"Isn\'t": write "Is", with no "not" in the question ("Is the job running?").',
-                          '"doesn\'t": write "does", with no "not" in the question ("Is the job running?").'])
+                          '"doesn\'t": write "does", with no "not" in the question ("does it retry?").'])
 
     def test_a_negative_contraction_that_does_not_start_a_question(self):
         # With no subject right after the contraction, the "not" stays: a short question, or an order with a question after it.
