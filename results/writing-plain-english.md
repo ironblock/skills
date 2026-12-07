@@ -26,6 +26,7 @@ This file records the tests of the skill and of its check. The file holds no tex
 
 - **Cases:** 7 invented cases. Each case is the notes of an agent that found the cause of a failed run of a data pipeline. For each case, the writer wrote one Slack summary for four or five groups of readers. The task named the groups.
 - **Method:** for each group, a reader model read the summary and answered two or three questions. A judge scored the answers. A second judge looked for ten kinds of writing fault, and listed the claims that the notes do not support.
+- **Judges:** both judges were Claude Fable 5.2. The section "Effect on the writer" uses Claude Opus 5.5 as the judge. So its numbers for "No skill" differ from the numbers here.
 - **Scores:** "First 100 words" is the score when three of the groups read only the first 100 words. "What to do" counts only the questions that ask a group what it must do.
 - **Arms:** "Template" is the short summary that came with each case. Template has 1 summary for each case. "No skill" is the writer with the task only. Each arm with a writer had 2 tries for each case, so 14 summaries.
 - **Template has the faults on purpose.** The writer of the cases wrote them to show ten writing faults. The second judge looks for the same ten faults.
@@ -44,12 +45,14 @@ This file records the tests of the skill and of its check. The file holds no tex
 | Skill, draft 9d, with the reader rule | 93% | 58% | 84% | 64% | 1.0 | 1.1 | 369 |
 
 - Reader models answered about as well without the skill as with it: 96% against 93 to 94%.
-- The arms had different faults. The eighth draft put an identifier before the main message in 7 of 14 summaries. It stated a guessed cause as a fact in 3 of 14. The writer with no skill did neither.
-- Each form of draft 9 had both faults in 0 of 14. So the change came with draft 9a, which does not have the reader rule.
+- The arms had different faults. The eighth draft put an identifier before the main message in 7 of 14 summaries. In 3 of 14, it stated a cause as a fact and named no source for it. The writer with no skill did neither.
+- Each form of draft 9 had each of these two faults in 0 of 14. So the change came with draft 9a, which does not have the reader rule. Draft 9a also had the lowest scores for the first 100 words.
 - The writer with no skill gave no actor for a request in 3 of 14 summaries. Each arm with the skill did that in 0 of 14.
 - Each arm with a writer left an abbreviation unexplained in 12 to 14 summaries of 14.
-- Drafts 9b and 9c differ by one rule. Their scores for the first 100 words differ by 8 points: 60% and 52%. That gap can come from chance. When the 14 summaries of each arm were drawn again at random, 95% of the gaps were between -5 and +20 points.
+- Drafts 9b and 9c differ by one rule. Their scores for the first 100 words differ by 8 points: 60% and 52%. That gap can come from chance.
+- The 14 summaries of each arm were drawn again at random, many times. The 95% interval of the gap was -5 to +20 points, around the measured 8. The interval includes 0.
 - Also, in the tests of 2026-12-06, the writer with no skill ran twice with the same judge. On what to do in the first 100 words, it scored 66% and 77%. So two runs of the same arm differed by 11 points. So at this size, a score for the first 100 words cannot rank two drafts.
+- **Answer keys:** a later check found 9 of the 83 answer keys that the notes of the cases do not support. Compare no skill with the drafts together. With new keys, their gap on what to do falls from 5.9 to 2.4 points. [issue 16](https://github.com/ironblock/skills/issues/16) gives the details.
 - The section "Other measures of the chat summaries" gives the rest of the measures of this test.
 
 ## The rule for readers (2026-12-04)
@@ -95,7 +98,8 @@ Step 4 of the Check section of `SKILL.md` now asks the writer to give a text of 
 - **Cases and method:** the 7 invented cases of 2026-12-04, with 3 tries for each case and arm. The writer had no tools, so the bench did the review. A second call to the writer model got only the summary, the groups of readers and the purpose. The writer then revised its summary with its notes and the review.
 - The skill also asks the writer to give the reviewer the terms that each group knows. This test did not give them.
 - **Batches:** the arms ran in two batches. Each batch has its own runs of "No skill" and "Skill".
-- **Judge:** the Fable judge scored only part of batch 2: the answers for 23 of its 91 summaries, and the faults in 22. So Claude Opus 5.5 judged both batches again, and the tables of this section use the Opus judge. The section "The two judges" below compares them.
+- **Judge:** the Fable judge scored only part of batch 2: the answers for 23 of its 91 summaries, and the faults in 22. These counts include Template. So Claude Opus 5.5 judged both batches again, and the tables of this section use the Opus judge. The section "The two judges" compares them.
+- The writer was also Claude Opus 5.5. A judge may favour text from its own model, and this test cannot measure that.
 - **Arms:** "Plain review" asks the reviewer what it would change. "Narrow review" asks only where a reader could misread the text, could not tell what to do, or would find a contradiction. It asks for no new content.
 - "Strict writer" tells the writer to add no claim, request, explanation or statement of what is not known, unless its notes give it. In each arm with the strict writer, this instruction was in step 4 of the skill. The prompt of the bench for the revision also had it. The narrow review always had the strict writer.
 - **The skill of each arm:**
@@ -122,9 +126,11 @@ Step 4 of the Check section of `SKILL.md` now asks the writer to give a text of 
 - **Narrow review, batch 2:** on the full text, answers right were 92% with the review and without it. Answers on what to do went from 84% to 86%. The unsupported claims went from 1.4 to 0.6.
 - The narrow review always had the strict writer. So this test cannot separate the effect of the review from the effect of the instruction to the writer.
 - With the narrow review, the score for what to do in the first 100 words fell from 70% to 60%. That score is noisy: "No skill" got 66% in batch 1 and 77% in batch 2.
-- The skill now asks for the narrow review. It also tells the writer to add nothing that its notes or sources do not give.
+- The skill now asks for the narrow review. It also tells the writer to add nothing that its notes or sources do not give. This choice rests on one result: fewer unsupported claims in one batch, with the Opus judge.
 - **Scope:** these are invented cases, read by reader models. Before any review, reader models answered 92 to 95% of the questions right, so a review had little room to raise the scores. The real draft above had faults that a reader would act on. This bench cannot show the value of a review for such a draft.
 - In both batches, "No skill" had 3 points more answers right than "Skill", and 5 to 6 points more on what to do. The summaries with the skill were longer, and had fewer faults and fewer unsupported claims.
+- **Answer keys:** a later check found 9 of the 83 answer keys that the notes of the cases do not support. With new keys, the gap on what to do in the full text is between -1.4 and +1.4 points in these batches. So the old keys caused most of that gap.
+- In the first 100 words, a gap is still open with the new keys. [issue 16](https://github.com/ironblock/skills/issues/16) gives the details.
 - With the skill, the readers also gave more wrong answers. With the Opus judge, more of the summaries with the skill were more sure of the cause than their notes. The section "Other measures of the chat summaries" gives these numbers.
 
 ### The two judges
@@ -151,7 +157,7 @@ The bench computes more measures than the tables of the sections "Chat summaries
 
 - **Wrong answers:** answers that the correct answer contradicts. In "Answers right", a wrong answer counts as 0, the same as "I cannot tell".
 - **More sure than the notes:** summaries that the second judge found more sure of the cause than the notes are.
-- **Actions left out:** the actions and open decisions in the notes that a summary does not give, or gives with no owner. The number is the sum for all the summaries of the arm.
+- **Actions left out:** the actions and open decisions in the notes that a summary does not give, or gives with no owner. The number is the sum for all the summaries of the arm. Template has 7 summaries. Each other arm has 14 on 2026-12-04, and 21 in each batch of 2026-12-06.
 - **Unknown terms:** the names, terms and abbreviations that a reader model did not know, and that the summary did not explain. The number is the mean for each reader of the full summary.
 
 On 2026-12-04, with the Fable judge:
@@ -183,7 +189,7 @@ On 2026-12-06, with the Opus judge:
 - **More sure:** with the Opus judge, 4 of 21 summaries of "Skill" were more sure of the cause than their notes in batch 1. In batch 2, 3 of 21 were. For "No skill", 0 of 21 were, in each batch.
 - 5 of these 7 summaries are of one case. In batch 1, the Fable judge found 0 of 21 for "Skill". So this result depends on the judge.
 - On 2026-12-04, no summary by a writer was more sure than its notes. Template was in 3 of 7.
-- A judge also found 4 summaries less sure than their notes. The 4 are 1 summary each of drafts 9b, 9c and 9d, and 1 of "Skill, plain review" in batch 1.
+- The judges also found 4 summaries less sure than their notes. On 2026-12-04, the Fable judge found 1 summary each of drafts 9b, 9c and 9d. The Opus judge found 1 summary of "Skill, plain review" in batch 1.
 - **Unknown terms:** on 2026-12-06, a reader found fewer unknown terms with the skill. The means were 5.68 against 7.02 in batch 1, and 5.30 against 6.89 in batch 2.
 - On 2026-12-04, drafts 9a, 9b and 9d had fewer unknown terms than no skill. The eighth draft and draft 9c had about as many.
 - On 2026-12-04, the judge also found an unexplained abbreviation in 12 to 14 summaries of 14, in each arm with a writer. So with the skill, fewer terms were unknown, but some were still unknown in most summaries.
@@ -193,7 +199,7 @@ The note leaves out these measures of the bench:
 - **Lines:** the number of lines in a summary. The words give the length.
 - **Check findings:** the number of "fix" findings from the present check. For the writers with the skill, the bench ran an older check, and the writer revised once when it found something. The writers with no skill saw no check. So the count shows which writers saw a check.
 - **Each fault:** the count for each of the ten faults. The column "Faults in each summary" adds them up. The section on each test gives the counts of single faults that this note uses.
-- **The score for each group of readers:** for each group, "Skill" in each batch scored the same as "No skill" or lower. So did each draft of 2026-12-04. The note gives only the mean for all groups, to keep the tables short.
+- **The score for each group of readers:** these scores use the old answer keys. For each group, "Skill" in each batch scored the same as "No skill" or lower. So did each draft of 2026-12-04. The note gives only the mean for all groups, to keep the tables short.
 - **Guesses and where a reader stopped:** each reader also listed the phrases that it had to guess, and said where it found what it needed. The bench does not count these, so the note does not report them.
 
 ## Bugs found in the check
@@ -218,7 +224,7 @@ The note leaves out these measures of the bench:
 
 ### Wrong fixes on correct text (2026-12-06)
 
-- **Bugs:** a review of the skill found that the check gave a "fix" line for some correct text. For example, it told the writer to change "Isn't the job running?" to "Is not the job running?". The Words table gives "Is the job running?".
+- **Bugs:** a review of the skill found that the check gave a "fix" line for some correct text. For example, it told the writer to change "Isn't the job running?" to "Is not the job running?". The Words table of `SKILL.md` gives "Is the job running?".
 - Other examples were "per se", an arrow in a path in a menu, and an "etc." that the source of a rewrite also has.
 - **Fixes:** each of these now gets the right finding or none, with a test for each. The tests went from 142 to 165.
 - **Comparison on the bench:** the old and the new check ran on 1,419 texts from the bench, with no error. The findings changed for 5 texts. The session that made the fixes read each change, and found each one right. No second judge checked these verdicts.

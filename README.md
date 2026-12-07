@@ -13,17 +13,21 @@ The skill is for writing or rewriting text that a person will read without your 
 
 The skill was tuned on tickets and issues that agents wrote, and later on invented chat summaries. A model rewrote each ticket with a draft of the skill, and a judge compared each rewrite with its source.
 
-A rewrite changed a claim when a reader who did not see the session would act or believe differently. A change in how sure the reader is also counts. With each of two drafts from 2026-12-04, 1 of 10 rewrites changed a claim. The drafts were tuned on these same 10 tickets.
+A rewrite changed a claim when a reader who did not see the session would act or believe differently. A change in how sure the reader is also counts. With each of two drafts, 1 of 10 rewrites changed a claim. The drafts were tuned on these same 10 tickets.
 
 No writer without the skill rewrote those 10 texts. This test does not compare the skill with no skill.
 
 In the tests on chat summaries, the later drafts of the skill gave summaries with fewer writing faults and fewer unsupported claims. But the skill was tuned on the same cases, and on the faults that the judge looks for.
 
-Reader models answered 2 to 3 points fewer questions right with the skill. On the questions about what to do, the gap was 4 to 8 points. They also gave more wrong answers with the skill: 11 of 498, against 1 of 498 without it. No group of readers scored higher with the skill.
+Reader models answered 2 to 3 points fewer questions right with the skill. On the questions about what to do, the gap was 4 to 8 points.
 
-One judge found that 7 of 42 summaries with the skill were more sure of the cause than their notes. Without the skill, it found 0 of 42. On the summaries that both judges read, the other judge did not find this.
+But 9 of the 83 answer keys were not supported by the notes of the cases. With new keys, the gap on what to do in the full text was at most 2.4 points. A gap is still open for a reader who reads only the first 100 words ([issue 16](https://github.com/ironblock/skills/issues/16)).
 
-These tests are too small to show whether these gaps are real. `results/writing-plain-english.md` records each test and its limits.
+In the tests of 2026-12-06, the Opus judge was used. There, readers gave more wrong answers with the skill: 11 of 498, against 1 of 498 without it. On 2026-12-04, with the Fable judge, the counts were 2 to 5 of 166 for the drafts, against 2 of 166.
+
+In the tests of 2026-12-06, the Opus judge also found that 7 of 42 summaries with the skill were more sure of the cause than their notes. Without the skill, it found 0 of 42. The Fable judge read 4 of these 7 summaries, and found none of them more sure. 5 of the 7 are of one case.
+
+No test has measured readers of English as a second language. These tests are too small to show whether these gaps are real. `results/writing-plain-english.md` records each test and its limits.
 
 To use it, copy the folder `skills/writing-plain-english` into the skills folder of your harness. Copy only that folder: the tests and the documentation stay here.
 
