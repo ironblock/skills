@@ -126,6 +126,10 @@ JIRA_EMOTICONS = {
 # Not after a letter, a digit or a slash, and not before one: "f(x)", "/a/(x)/b" and "10:D" stay as written.
 JIRA_EMOTICON = re.compile(r"(?<![\w:;/])(?:" + "|".join(map(re.escape, sorted(JIRA_EMOTICONS, key=len, reverse=True)))
                            + r")(?![\w/])")
+# A reader takes (?) or (!) after a word as the end of a sentence, so there it becomes an end mark.
+JIRA_END_EMOTICONS = {"(?)": "?", "(!)": "\\!"}    # "\!", so that "(!)[" does not start a Markdown image
+# The target of a link, as in [text|https://…], or a bare URL. Jira shows no icon in it.
+JIRA_TARGET = re.compile(r"(?<=\[)[^|\]\n]*\|(?P<target>[^\]\s|]+)|https?://[^\s\]|]+")
 JIRA_LIST = re.compile(r"^([*#]+|-)\s+(.*)$")
 JIRA_INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)"           # a Markdown code span, as written
                               r"|\{\{(.+?)\}\}"                                # {{monospace}}
@@ -155,6 +159,20 @@ def _jira_text(line):
     if line[0].isdigit():                    # "1. " starts a list: escape the point
         return line[:m.end()] + "\\" + line[m.end():]
     return "\\" + line
+
+
+def _jira_emoticons(text, after_word=False):
+    """The text with each emoticon as the icon that Jira shows. An emoticon in a link target or a URL stays as written.
+    A (?) or (!) after a word on its line becomes an end mark. after_word: a word, such as code, comes before the text."""
+    kept = [m.span("target") if m.group("target") else m.span() for m in JIRA_TARGET.finditer(text)]
+
+    def icon(m):
+        if any(a <= m.start() < b for a, b in kept):
+            return m.group(0)
+        lines = text[:m.start()].split("\\\\")          # \\ is a line break
+        word = re.search(r"[^\W_]", JIRA_EMOTICON.sub("", lines[-1])) or (after_word and len(lines) == 1)
+        return JIRA_END_EMOTICONS[m.group(0)] if word and m.group(0) in JIRA_END_EMOTICONS else JIRA_EMOTICONS[m.group(0)]
+    return JIRA_EMOTICON.sub(icon, text)
 
 
 def _jira_title(params):
@@ -198,9 +216,9 @@ def jira(raw):
     """Atlassian wiki markup (Jira, Confluence): h1. to h6., *bold*, ~subscript~, {{code}}, {code} and {noformat}
     blocks, {quote}, bq., lists with *, # and -, [text|url], \\\\ for a line break, and tables with || and |.
     The text in a {panel}, {info}, {note}, {tip} or {warning} box is read, and its title is a heading. {color} and
-    {anchor} show no text, and an emoticon such as (/) is an icon."""
-    def marks(text):
-        text = JIRA_EMOTICON.sub(lambda m: JIRA_EMOTICONS[m.group(0)], text)
+    {anchor} show no text, and an emoticon such as (/) is an icon. A (?) or (!) after a word ends a sentence."""
+    def marks(text, after_word=False):
+        text = _jira_emoticons(text, after_word)
         text = re.sub(r"\{color[^}]*\}|\{anchor:[^}\n]*\}", "", text).replace("\\\\", "\n")    # \\ is a line break
         text = re.sub(r"\[~([^\]\n]+)\]", r"@\1", text)
         text = re.sub(r"(?<![~/])~(\w+)~(?!~)", r"\1", text)                  # ~subscript~, as in CO~2~
@@ -216,9 +234,9 @@ def jira(raw):
                 code = m.group(0)
             else:
                 code = _jira_span(m.group(3) if m.group(3) is not None else m.group(5).strip())
-            parts += [marks(text[at:m.start()]), code]
+            parts += [marks(text[at:m.start()], at > 0), code]
             at = m.end()
-        return "".join(parts) + marks(text[at:])
+        return "".join(parts) + marks(text[at:], at > 0)
 
     out, lists, table = [], [], []       # lists: the Jira depth of each open list item
     code, code_lines, code_start, quote, groups = None, [], 0, False, 0

@@ -33,10 +33,16 @@ EMOJI = "[\u2190-\u21ff\u2300-\u23ff\u2460-\u27bf\u2b00-\u2bff\U0001f000-\U0001f
 SENTENCE_LEAD = re.compile("(?:[\"“‘'(\\[\\s]|" + EMOJI_CODE.pattern + "|" + EMOJI + ")*")
 # The text that can come around a bold label on a line of its own: "🚨 *Impact*" and "*Status*:" are labels too.
 LABEL_MARKS = re.compile("(?:[\\s:]|" + EMOJI_CODE.pattern + "|" + EMOJI + ")+")
+# The emoji at the start or the end of such a label. The heading keeps only the words, as "*Impact:*" has them.
+LABEL_EMOJI = re.compile("^(?:\\s|" + EMOJI_CODE.pattern + "|" + EMOJI + ")+|(?:\\s|" + EMOJI_CODE.pattern + "|" + EMOJI + ")+$")
 SENTENCE_START = re.compile(r"[#@$⟦]|[-−]?\d|[a-z]+[A-Z]")   # or a capital letter: #4512, @dana, $5, -1, macOS
 QUOTE_END = re.compile(r"[.!?…][\"”]$")
-ABBREVIATION = re.compile(r"(?<![\w.])(?:[A-Za-z]\.){2,}$|\b(?:vs|cf|approx|Fig|Sec|Dr|Mr|Ms)\.$"
-                          r"|^\W*(?:\d+|[A-Za-z])\.$")   # "U.S.", "e.g.", or a marker: "3."
+ABBREVIATION = re.compile(r"(?<![\w.])(?:[A-Za-z]\.){2,}$|\b(?:vs|cf|approx|Fig|Sec|Dr|Mr|Ms)\.$")   # "U.S.", "e.g."
+MARKER = re.compile(r"\W*(?:\d+|[A-Za-z])\.")   # a sentence that is only a marker, such as "3."
+# An abbreviation is short, so the check searches only this many characters before a full stop. A search of the whole
+# sentence so far takes time in proportion to the square of the length of a paragraph whose full stops do not end
+# sentences. Only a run of more than 25 initials, as in "A.B.C.", is longer than this.
+ABBREVIATION_REACH = 50
 BEFORE_NUMBER = re.compile(r"\b(?:No|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.$")   # "No. 5", "Dec. 15"
 NUMBER = re.compile(r"(?:(?<![^\s(\[])[-−])?(?:(?<![\w.])|(?<=(?<![\w.])[vVpP]))\d+(?:[.,:]\d+)*")   # -3, v3.2.1, p99
 # A URL ends before the punctuation after it, and it keeps a pair of brackets: /wiki/Disk_quota_(computing).
@@ -61,10 +67,11 @@ HTML_SKIP = re.compile(r"<!--.*?-->|<(pre|script|style|textarea|blockquote|code|
 HTML_TAG = re.compile(r"</?[A-Za-z][^>]*>")
 HTML_BLOCK_TAG = re.compile(r"</?(?:address|article|aside|blockquote|br|dd|details|div|dl|dt|figcaption|figure|footer"
                             r"|h[1-6]|header|hr|li|main|nav|ol|p|section|summary|table|tbody|td|tfoot|th|thead|tr|ul)\b", re.I)
-# The parser stops at this depth of lists and quotes, and drops the text from there to the end of the list. Each level of
-# a list takes two, so a list of up to 49 levels is read. The "commonmark" settings of markdown-it have 20, which reads
-# only 9 levels. Its "default" settings have 100.
+# The parser stops at this depth of lists and quotes. It drops the text from there to the end of the text, or to the end
+# of the block quote that holds the list. Each level of a list takes two, so a list of up to 49 levels is read.
+# The "commonmark" settings of markdown-it have 20, which reads only 9 levels. Its "default" settings have 100.
 MAX_NESTING = 100
+LIST_MARKS = re.compile(r"^\s*(?:(?:[-+*]|\d{1,9}[.)])(?:\s+|$))+")   # the marks at the start of a list item
 
 
 @dataclass
@@ -324,8 +331,10 @@ def _split(text, held):
             if n >= len(held) or held[n][0] != "quote" or not QUOTE_END.search(held[n][1]):
                 continue
         else:
-            before = text[start:m.start() + 1]
-            if ABBREVIATION.search(before) or (BEFORE_NUMBER.search(before) and text[m.end():m.end() + 1].isdigit()):
+            end = m.start() + 1                                # the text before the end mark, with the mark
+            near = max(start, end - ABBREVIATION_REACH)
+            if ABBREVIATION.search(text, near, end) or MARKER.fullmatch(text, start, end) \
+                    or (BEFORE_NUMBER.search(text, near, end) and text[m.end():m.end() + 1].isdigit()):
                 continue
         cuts.append((start, text[start:m.end()]))
         start = m.end()
@@ -334,22 +343,28 @@ def _split(text, held):
 
 
 def _label_kids(children):
-    """The types of the inline children, with no blank text. The emoji, spaces and colons before or after the rest are
-    left out too, so that "🚨 *Impact*" and "*Status*:" on a line of their own are one bold phrase, as "*Impact:*" is."""
+    """(the types of the inline children with no blank text, True when marks around them are left out).
+
+    The emoji, spaces and colons before or after the rest are left out, so that "🚨 *Impact*" and "*Status*:" on a line
+    of their own are one bold phrase, as "*Impact:*" is."""
     kids = [c for c in children if not (c.type == "text" and not c.content.strip())]
+    before = len(kids)
     if kids and kids[0].type == "text" and LABEL_MARKS.fullmatch(kids[0].content):
         kids = kids[1:]
     if kids and kids[-1].type == "text" and LABEL_MARKS.fullmatch(kids[-1].content):
         kids = kids[:-1]
-    return [c.type for c in kids]
+    return [c.type for c in kids], len(kids) < before
 
 
 def _unread_lines(body, span, line_of):
-    """(first line, last line) of the text that the parser dropped. span is the map of the list item where it stopped."""
+    """(first line, last line) of the text that the parser dropped, or None when it dropped no text, as for an empty
+    list item. span is the map of the list item where it stopped."""
     lines = body.split("\n")
     first, last = span[0], max(span[0], min(span[1], len(lines)) - 1)
     while last > first and not lines[last].strip():
         last -= 1
+    if not LIST_MARKS.sub("", lines[first]).strip() and first == last:
+        return None
     return line_of(first), line_of(last)
 
 
@@ -363,7 +378,7 @@ def parse(raw, fmt="markdown"):
     quote_depth, lists, context = 0, [], "paragraph"
     for i, t in enumerate(tokens):
         if t.type == "list_item_open" and t.level >= MAX_NESTING - 1 and t.map and not quote_depth:
-            doc.unread.append(_unread_lines(body, t.map, line_of))
+            doc.unread += filter(None, [_unread_lines(body, t.map, line_of)])
         if t.type == "blockquote_open":
             quote_depth += 1
         elif t.type == "blockquote_close":
@@ -394,7 +409,7 @@ def parse(raw, fmt="markdown"):
             if context in ("paragraph", "item"):
                 text = _capitals_title(text)
             top = t.map[0] if t.map else 0
-            kids = _label_kids(t.children or [])
+            kids, marked = _label_kids(t.children or [])
             # A title line is a heading, and each line that starts with a bold label is a block of its own.
             parts = re.split(f"([{BREAK}{TITLE_BREAK}])", text)
             for piece, end in zip(parts[::2], parts[1::2] + [""]):
@@ -402,6 +417,8 @@ def parse(raw, fmt="markdown"):
                 bold = len(parts) == 1 and context == "paragraph" and len(kids) >= 3 and kids[0] == "strong_open" \
                     and kids[-1] == "strong_close" and kids.count("strong_open") == 1 and len(sents) == 1 \
                     and sents[0].words() <= PHRASE_WORDS
+                if bold and marked:   # "🚨 *Impact*" is the heading "Impact"
+                    sents = [Sentence(LABEL_EMOJI.sub("", sents[0].text) or sents[0].text, sents[0].line, held)]
                 if sents:   # a line that is one bold phrase, such as "**Impact:**", works as a heading
                     doc.blocks.append(Block("heading" if bold or end == TITLE_BREAK else context, line_of(top), sents, bold_line=bold))
                 top += piece.count("\n")

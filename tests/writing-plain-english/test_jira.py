@@ -129,6 +129,30 @@ class Emoticons(unittest.TestCase):
         self.assertEqual(doc.blocks[0].text(), "The function f(x) reads the log. Run `a(x) ;)` now.")
         self.assertEqual(doc.links, ["https://example.test/a/(x)/b"])
 
+    def test_an_emoticon_in_a_link_target_or_a_url_stays_as_written(self):
+        old = ("Open [the dashboard|https://example.test/d?flag=(on)] to see the jobs.\n"
+               "See also https://example.test/q?mode=(*r) for the queue.\n")
+        self.assertEqual(document.parse(old, "jira").links, ["https://example.test/d?flag=(on)", "https://example.test/q?mode=(*r)"])
+        new = old.replace("(on)", "(off)").replace("(*r)", "(*g)")    # each pair shows the same icon
+        self.assertEqual([r for _, r, _ in diff(old, new)], ["missing-link", "missing-link"])
+        self.assertEqual(diff("See [the log|https://example.test/runs/build-(x)] now.\n", "See the log now.\n"),
+                         [("fix", "missing-link", "<https://example.test/runs/build-(x)> is in the source and not in the rewrite. Put it back.")])
+        doc = document.parse("Open [(x) the failed build|https://example.test/b] now.\n", "jira")
+        self.assertEqual(doc.blocks[0].text(), "Open ❌ the failed build now.")   # the text of a link is not its target
+
+    def test_a_question_or_a_warning_after_a_word_ends_a_sentence(self):
+        def lengths(text):
+            return [s.words() for _, s in document.parse(text, "jira").sentences()]
+        text = ("Did the export job finish before the backup started (?) "
+                "The import job ran at 02:00 and wrote the log to the spool disk before the retry.\n")
+        self.assertEqual(lengths(text), [9, 17])
+        self.assertEqual(found(text), [])
+        self.assertEqual(lengths("Run {{make}} (?) Then read the log.\n"), [2, 4])   # code is a word
+        self.assertEqual(lengths("The disk is full (!) and the job stopped.\n"), [8])
+        self.assertEqual(lengths("The job failed. \\\\ (!) Retry the job.\n"), [3, 3])  # after a line break, it is an icon
+        doc = document.parse("The job failed (!)[the log|https://example.test/log] has it.\n", "jira")
+        self.assertEqual(doc.links, ["https://example.test/log"])   # "(!)[" does not start an image
+
 
 @unittest.skipUnless(document, "needs markdown-it-py")
 class Tables(unittest.TestCase):

@@ -22,15 +22,21 @@ Each finding names its line and its fix. A `fix` finding comes from a rule that 
 
 Exit status: 0 with no `fix` finding, 1 with one or more, and 2 when the check did not run.
 
-`--counts` prints only the numbers, and no text of the document. It counts the words as the `longer` finding of a rewrite does. A mark with no letter or digit, such as a list mark or a table rule, is not a word.
+`--counts` prints only the numbers, and no text of the document.
+
+It counts the words of the text as written, as the `longer` finding of a rewrite does. So a code block, a URL or a Jira tag counts too. A mark with no letter or digit, such as a list mark or a table rule, is not a word. The median sentence length counts only the words of the prose.
 
 ### Formats
 
 Markdown is the default. `--format slack` reads Slack mrkdwn, and `--format jira` reads Atlassian wiki markup (Jira, Confluence). In both, each line is its own block.
 
-A bold label on a line of its own is a heading. An emoji or a colon can come before or after the bold text, as in `🚨 *Impact*` or `*Status*:`.
+A bold label on a line of its own is a heading. An emoji or a colon can come before or after the bold text, as in `🚨 *Impact*` or `*Status*:`. The heading keeps the words of the label and not the emoji.
 
-In Jira text, the title of a `{panel}` is a heading, and the text in the panel is read. `{color}` and `{anchor}` show no text. An emoticon such as `(/)` or `;)` is an icon, as Jira shows it, so it is not a word, an aside or a semicolon.
+In Markdown, a label and a line of text right under it, with no blank line between them, are one paragraph. Only a bold title with no colon and no emoji, such as `**What happened**`, is a heading there.
+
+In Jira text, the title of a `{panel}` is a heading, and the text in the panel is read. `{color}` and `{anchor}` show no text. An emoticon such as `(/)` or `;)` is an icon, as Jira shows it. So in a sentence, it is not a word, an aside or a semicolon.
+
+In Jira text, a `(?)` or `(!)` after a word ends a sentence, as a question mark or an exclamation mark does. In a link target or a URL, an emoticon stays as written.
 
 Each format is one function in `plainlint/formats.py` that turns its text into Markdown and keeps the line numbers. To add a format, write that function and add it to `FORMATS`.
 
@@ -74,7 +80,7 @@ The check has a format only for Markdown, Slack and Jira. The check reads a text
 
 In Jira text, the check knows only the macros `{code}`, `{noformat}`, `{quote}`, `{panel}`, `{info}`, `{note}`, `{tip}`, `{warning}`, `{color}` and `{anchor}`. It reads any other macro, such as `{expand}` or `{status}`, as text.
 
-The check reads a list of up to 49 levels. In a list with more levels, it does not read the lines from the item that is too deep to the end of the list. A `not-read` hint names those lines.
+The check reads a list of up to 49 levels. In a deeper list, the check does not read the lines from the item that is too deep to the end of the text. A `not-read` hint names those lines. When the list is in a block quote, the check reads the text after the quote.
 
 ### Known bugs
 
@@ -87,7 +93,7 @@ The check reads a list of up to 49 levels. In a list with more levels, it does n
 - A question at the end of a statement with no comma before it, as in `The job is running isn't it?`. The check gives the fix "is not", and not the fix that takes out the question at the end.
 - A suggestion in the form of a question, such as `Why don't you restart the job?`. The check gives the literal fix "Why do you not restart the job?". A plain form is a request: "Please restart the job."
 - A text with no full stops, such as plain notes. The check reads several lines as one sentence. Then the check can report a long sentence, or two asides in brackets in one sentence. Only a title line at the start, such as `RUN METADATA`, is split off.
-- A paragraph is slow to check when many full stops in a row do not end a sentence. An example is a long run of `vs.` before names. When such a paragraph is twice as long, the check takes four times as long: 2.6 seconds for 8,000 words, 40 seconds for 32,000. An ordinary paragraph of 32,000 words takes 0.3 seconds.
+- A run of more than 25 initials with full stops, as in `A.B.C.`, ends a sentence. The check looks for an abbreviation only in the 50 characters before a full stop.
 
 ### Tests
 
