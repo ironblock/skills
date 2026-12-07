@@ -27,7 +27,7 @@ These rules are for your own text. In a rewrite, the source decides the order an
   1. What happened or what was decided, and whether it is still a problem.
   2. What you ask of each group. If you ask nothing of a group, say so.
   3. The cause or the reason in one sentence, and how sure you are of it.
-- Write that start in words that every group knows. Say a stage, a service or a team in plain words, and put its name after: "the step that aligns the sensor clocks (`syncalign`)".
+- Write that start in words that every group knows. Say a stage, a service or a team in plain words, and put its name after: "the step that removes duplicate rows (`dedupe`)".
 - Put an identifier after the point, not before it. Write "The nightly load failed for 3 of 12 tables (run `r-0417`)", not "Run `r-0417`: the load failed".
 - Put the detail for one group after the start, under a label that names the group.
 - In a chat message, keep the start to about five lines, because many readers stop there. After the start, give only the evidence that a reader needs to trust the cause. Leave out the rest of your notes.
