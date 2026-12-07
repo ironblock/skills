@@ -22,11 +22,15 @@ Each finding names its line and its fix. A `fix` finding comes from a rule that 
 
 Exit status: 0 with no `fix` finding, 1 with one or more, and 2 when the check did not run.
 
-`--counts` prints only the numbers, and no text of the document.
+`--counts` prints only the numbers, and no text of the document. It counts the words as the `longer` finding of a rewrite does. A mark with no letter or digit, such as a list mark or a table rule, is not a word.
 
 ### Formats
 
 Markdown is the default. `--format slack` reads Slack mrkdwn, and `--format jira` reads Atlassian wiki markup (Jira, Confluence). In both, each line is its own block.
+
+A bold label on a line of its own is a heading. An emoji or a colon can come before or after the bold text, as in `🚨 *Impact*` or `*Status*:`.
+
+In Jira text, the title of a `{panel}` is a heading, and the text in the panel is read. `{color}` and `{anchor}` show no text. An emoticon such as `(/)` or `;)` is an icon, as Jira shows it, so it is not a word, an aside or a semicolon.
 
 Each format is one function in `plainlint/formats.py` that turns its text into Markdown and keeps the line numbers. To add a format, write that function and add it to `FORMATS`.
 
@@ -68,6 +72,10 @@ The check finds only what a pattern can find. This list names each rule that onl
 
 The check has a format only for Markdown, Slack and Jira. The check reads a text in any other markup as Markdown, so some findings will be wrong.
 
+In Jira text, the check knows only the macros `{code}`, `{noformat}`, `{quote}`, `{panel}`, `{info}`, `{note}`, `{tip}`, `{warning}`, `{color}` and `{anchor}`. It reads any other macro, such as `{expand}` or `{status}`, as text.
+
+The check reads a list of up to 49 levels. In a list with more levels, it does not read the lines from the item that is too deep to the end of the list. A `not-read` hint names those lines.
+
 ### Known bugs
 
 - A sentence that starts with a lowercase name, such as `npm` or `jq`. The check cannot tell it from a sentence that goes on after an abbreviation, so it joins the two sentences.
@@ -79,6 +87,7 @@ The check has a format only for Markdown, Slack and Jira. The check reads a text
 - A question at the end of a statement with no comma before it, as in `The job is running isn't it?`. The check gives the fix "is not", and not the fix that takes out the question at the end.
 - A suggestion in the form of a question, such as `Why don't you restart the job?`. The check gives the literal fix "Why do you not restart the job?". A plain form is a request: "Please restart the job."
 - A text with no full stops, such as plain notes. The check reads several lines as one sentence. Then the check can report a long sentence, or two asides in brackets in one sentence. Only a title line at the start, such as `RUN METADATA`, is split off.
+- A paragraph is slow to check when many full stops in a row do not end a sentence. An example is a long run of `vs.` before names. When such a paragraph is twice as long, the check takes four times as long: 2.6 seconds for 8,000 words, 40 seconds for 32,000. An ordinary paragraph of 32,000 words takes 0.3 seconds.
 
 ### Tests
 

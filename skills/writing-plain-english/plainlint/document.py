@@ -28,9 +28,11 @@ FRONTMATTER = re.compile(r"\A---[ \t]*\n[\w-]+[ \t]*:.*?\n---[ \t]*(?:\n|\Z)", r
 # The end of a sentence: an end mark, or a quotation that ends with one. A footnote mark can follow it.
 SENTENCE_END = re.compile(r"(?:[.!?…][\"”’')\]]*|⟦(\d+)⟧)(?:\[\^[^\]\s]+\])?\s+")
 EMOJI_CODE = re.compile(r":[a-z0-9_+-]+:")   # :white_check_mark:
+EMOJI = "[\u2190-\u21ff\u2300-\u23ff\u2460-\u27bf\u2b00-\u2bff\U0001f000-\U0001faff\ufe0f\u200d]"
 # The marks and emoji that can come before the first word of a sentence.
-SENTENCE_LEAD = re.compile("(?:[\"“‘'(\\[\\s]|" + EMOJI_CODE.pattern +
-                           "|[\u2190-\u21ff\u2300-\u23ff\u2460-\u27bf\u2b00-\u2bff\U0001f000-\U0001faff\ufe0f\u200d])*")
+SENTENCE_LEAD = re.compile("(?:[\"“‘'(\\[\\s]|" + EMOJI_CODE.pattern + "|" + EMOJI + ")*")
+# The text that can come around a bold label on a line of its own: "🚨 *Impact*" and "*Status*:" are labels too.
+LABEL_MARKS = re.compile("(?:[\\s:]|" + EMOJI_CODE.pattern + "|" + EMOJI + ")+")
 SENTENCE_START = re.compile(r"[#@$⟦]|[-−]?\d|[a-z]+[A-Z]")   # or a capital letter: #4512, @dana, $5, -1, macOS
 QUOTE_END = re.compile(r"[.!?…][\"”]$")
 ABBREVIATION = re.compile(r"(?<![\w.])(?:[A-Za-z]\.){2,}$|\b(?:vs|cf|approx|Fig|Sec|Dr|Mr|Ms)\.$"
@@ -59,6 +61,10 @@ HTML_SKIP = re.compile(r"<!--.*?-->|<(pre|script|style|textarea|blockquote|code|
 HTML_TAG = re.compile(r"</?[A-Za-z][^>]*>")
 HTML_BLOCK_TAG = re.compile(r"</?(?:address|article|aside|blockquote|br|dd|details|div|dl|dt|figcaption|figure|footer"
                             r"|h[1-6]|header|hr|li|main|nav|ol|p|section|summary|table|tbody|td|tfoot|th|thead|tr|ul)\b", re.I)
+# The parser stops at this depth of lists and quotes, and drops the text from there to the end of the list. Each level of
+# a list takes two, so a list of up to 49 levels is read. The "commonmark" settings of markdown-it have 20, which reads
+# only 9 levels. Its "default" settings have 100.
+MAX_NESTING = 100
 
 
 @dataclass
@@ -110,6 +116,7 @@ class Document:
     code: list = field(default_factory=list)      # code spans and code blocks, as written
     links: list = field(default_factory=list)     # link targets and bare URLs
     raw: str = ""
+    unread: list = field(default_factory=list)    # (first line, last line) of each part that is nested too deep to read
 
     def sentences(self, *kinds):
         return [(b, s) for b in self.blocks if not kinds or b.kind in kinds for s in b.sentences]
@@ -326,15 +333,37 @@ def _split(text, held):
     return [(at + len(s) - len(s.lstrip()), s.strip()) for at, s in cuts if s.strip()]
 
 
+def _label_kids(children):
+    """The types of the inline children, with no blank text. The emoji, spaces and colons before or after the rest are
+    left out too, so that "🚨 *Impact*" and "*Status*:" on a line of their own are one bold phrase, as "*Impact:*" is."""
+    kids = [c for c in children if not (c.type == "text" and not c.content.strip())]
+    if kids and kids[0].type == "text" and LABEL_MARKS.fullmatch(kids[0].content):
+        kids = kids[1:]
+    if kids and kids[-1].type == "text" and LABEL_MARKS.fullmatch(kids[-1].content):
+        kids = kids[:-1]
+    return [c.type for c in kids]
+
+
+def _unread_lines(body, span, line_of):
+    """(first line, last line) of the text that the parser dropped. span is the map of the list item where it stopped."""
+    lines = body.split("\n")
+    first, last = span[0], max(span[0], min(span[1], len(lines)) - 1)
+    while last > first and not lines[last].strip():
+        last -= 1
+    return line_of(first), line_of(last)
+
+
 def parse(raw, fmt="markdown"):
     raw = raw[1:] if raw.startswith("\ufeff") else raw   # a byte order mark is not text
     doc = Document(raw=raw)
     body = FRONTMATTER.sub(lambda m: "\n" * m.group(0).count("\n"), raw, count=1) if fmt == "markdown" else raw
     body, linemap = formats.FORMATS[fmt](body)
     line_of = (lambda i: linemap[min(i, len(linemap) - 1)]) if linemap else (lambda i: i + 1)
-    tokens = MarkdownIt("commonmark").enable(["table", "strikethrough"]).parse(body)
+    tokens = MarkdownIt("commonmark", {"maxNesting": MAX_NESTING}).enable(["table", "strikethrough"]).parse(body)
     quote_depth, lists, context = 0, [], "paragraph"
     for i, t in enumerate(tokens):
+        if t.type == "list_item_open" and t.level >= MAX_NESTING - 1 and t.map and not quote_depth:
+            doc.unread.append(_unread_lines(body, t.map, line_of))
         if t.type == "blockquote_open":
             quote_depth += 1
         elif t.type == "blockquote_close":
@@ -365,7 +394,7 @@ def parse(raw, fmt="markdown"):
             if context in ("paragraph", "item"):
                 text = _capitals_title(text)
             top = t.map[0] if t.map else 0
-            kids = [c.type for c in t.children or [] if not (c.type == "text" and not c.content.strip())]
+            kids = _label_kids(t.children or [])
             # A title line is a heading, and each line that starts with a bold label is a block of its own.
             parts = re.split(f"([{BREAK}{TITLE_BREAK}])", text)
             for piece, end in zip(parts[::2], parts[1::2] + [""]):
