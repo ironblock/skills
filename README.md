@@ -29,7 +29,9 @@ In the tests of 2026-12-06, the Opus judge was used. There, readers gave more wr
 
 The Opus judge also rated how sure each summary of 2026-12-06 was of the cause. It found 7 of 42 summaries with the skill more sure than their notes, and 0 of 42 without the skill. The Fable judge read 4 of these 7, and found none of them more sure. 5 of the 7 are of one case.
 
-A small open model, Inkling 2 Mini, ran both tests on 2026-12-07 ([issue 15](https://github.com/ironblock/skills/issues/15)). In the rewrites, it changed a claim in about 25 of 42 with no skill, and in 7 of 38 with the skill. 4 more of its rewrites with the skill came back empty: on a long text, its revision thought until it reached the token limit.
+A small open model, Inkling 2 Mini, ran both tests on 2026-12-07 ([issue 15](https://github.com/ironblock/skills/issues/15)). In the rewrites, it changed a claim in about 25 of 42 with no skill, and in 7 of 38 with the skill. 4 more of its rewrites with the skill came back empty.
+
+On texts of more than 600 words, the small model sometimes thought until it reached the limit of 48,000 output tokens. This happened mostly in its second call, which corrects the draft after the check. With a limit of 96,000 tokens, none of 12 rewrites of these texts came back empty ([issue 35](https://github.com/ironblock/skills/issues/35)). If you use the skill with a small reasoning model, give it a high limit of output tokens.
 
 In the chat summaries, the skill gave the small model fewer faults. Its readers of the first 100 words also answered more questions on what to do right: 46% against 20%. But with the skill, it was less sure of some causes than its notes were, and it took about 27 times as long.
 
