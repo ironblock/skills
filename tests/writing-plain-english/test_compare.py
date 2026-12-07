@@ -111,6 +111,18 @@ class Counts(unittest.TestCase):
             with self.subTest(old=old):
                 self.assertIn(("check", "fewer-hedges"), diff(old, "The job fails."))
 
+    def test_a_not_that_the_check_takes_out_of_a_question_is_not_lost(self):
+        # The check tells the writer to write "Is the job running?", so the comparison must not ask for the "not" again.
+        old = "Isn't the job running? Can't the worker retry?"
+        self.assertEqual(diff(old, "Is the job running? Can the worker retry?"), [])
+        self.assertEqual(diff(old, "Is not the job running? Cannot the worker retry?"), [])
+        self.assertEqual(diff("The job is running, isn't it?", "Is the job running?"), [])
+        # A question that keeps its "not" still counts it.
+        for old, new in (("Why isn't the job running?", "Why is the job running?"), ("Can't sign in?", "Can sign in?"),
+                         ("The job isn't running.", "The job is running.")):
+            with self.subTest(old=old):
+                self.assertEqual(diff(old, new), [("check", "fewer-negations")])
+
 
 if __name__ == "__main__":
     unittest.main()

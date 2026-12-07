@@ -8,7 +8,7 @@ count is a "check" finding. An equal count does not prove an equal claim: a judg
 import collections
 import re
 
-from . import words
+from . import rules, words
 from .document import HOLDER, NUMBER
 from .rules import Finding
 
@@ -50,13 +50,15 @@ def _no_month(sentence):
 
 def _counts(doc):
     prose = "\n".join(map(_no_month, _sentences(doc))).lower().replace("’", "'")
+    # The check tells the writer to take the "not" out of "Isn't the job running?", so that "n't" is not a claim to keep.
+    dropped = sum(rules.dropped_negations(s.text) for _, s in doc.sentences())
     out = {}
     for cls, entries in words.CLASSES.items():
         out[cls] = collections.Counter()
         for e in entries:
             pat = r"(?<=[a-z])n't(?![\w'])" if e == "n't" else r"(?<![\w'])" + r"\s+".join(map(re.escape, e.split())) + r"(?![\w'])"
-            n = len(re.findall(pat, prose))
-            if n:
+            n = len(re.findall(pat, prose)) - (dropped if e == "n't" else 0)
+            if n > 0:
                 out[cls][e] = n
     return out
 
