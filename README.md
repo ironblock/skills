@@ -15,7 +15,9 @@ The skill was tuned on tickets and issues that agents wrote, and later on invent
 
 A rewrite changed a claim when a reader who did not see the session would act or believe differently. A change in how sure the reader is also counts. With each of two drafts, 1 of 10 rewrites changed a claim. The drafts were tuned on these same 10 tickets.
 
-No writer without the skill rewrote those 10 texts. This test does not compare the skill with no skill.
+On 2026-12-07, writers rewrote those 10 texts and 4 more. They rewrote each text 3 times with no skill, and 3 times with the skill at commit `6f0ccb7`. Two more agents checked each rewrite that the judge marked as changed, and 8 of each arm that it marked as the same. The agents did not know the arm.
+
+With no skill, Claude Opus 5.5 changed a claim in 9 of 42 rewrites. With the skill, it changed a claim in 3 of 42. That gap can come from chance.
 
 In the tests on chat summaries, the later drafts of the skill gave summaries with fewer writing faults and fewer unsupported claims. But the skill was tuned on the same cases, and on the faults that the judge looks for.
 
@@ -26,6 +28,10 @@ But 9 of the 83 answer keys were not supported by the notes of the cases. With n
 In the tests of 2026-12-06, the Opus judge was used. There, readers gave more wrong answers with the skill: 11 of 498, against 1 of 498 without it. On 2026-12-04, with the Fable judge, the counts were 2 to 5 of 166 for the drafts, against 2 of 166.
 
 The Opus judge also rated how sure each summary of 2026-12-06 was of the cause. It found 7 of 42 summaries with the skill more sure than their notes, and 0 of 42 without the skill. The Fable judge read 4 of these 7, and found none of them more sure. 5 of the 7 are of one case.
+
+A small open model, Inkling 2 Mini, ran both tests on 2026-12-07 ([issue 15](https://github.com/ironblock/skills/issues/15)). In the rewrites, it changed a claim in about 25 of 42 with no skill, and in 7 of 38 with the skill. 4 more of its rewrites with the skill came back empty: on a long text, its revision thought until it reached the token limit.
+
+In the chat summaries, the skill gave the small model fewer faults. Its readers of the first 100 words also answered more questions on what to do right: 46% against 20%. But with the skill, it was less sure of some causes than its notes were, and it took about 27 times as long.
 
 No test has measured readers of English as a second language. These tests are too small to show whether these gaps are real. `results/writing-plain-english.md` records each test and its limits.
 
