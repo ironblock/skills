@@ -276,9 +276,42 @@ This section answers [issue 15](https://github.com/ironblock/skills/issues/15): 
 - The agent that checked claim by claim found more changes than the other agent. It found 13, 3, about 33 and about 14 rewrites with a change, in the order of the table. With each writer, it also found fewer rewrites with a change with the skill.
 - **Empty replies:** 4 of the 42 rewrites of Inkling with the skill came back empty. In each of them, the revision after the check thought until it reached the limit of 48,000 tokens. The revision reached the limit on each of the 3 attempts that the bench made for that call.
 - The 4 empty rewrites are of 3 texts. Each of the 3 texts has more than 600 words, and only 4 of the 14 texts have that many. With the skill, the thinking of Inkling grows with the length of the text, and the revision thinks the most.
-- So the proxy is not the only cause of an empty reply. With a long text, the revision of the small model can think until the limit, and give no text.
+- So the proxy is not the only cause of an empty reply. With a long text, the revision of the small model can think until the limit, and give no text. With a higher limit, no rewrite came back empty. See "Rewrites that reached the token limit".
 - **Cost:** with the skill, Inkling used about 5 times as many thinking tokens for each rewrite. With the 4 empty tries, it used about 6 times as many. With the attempts that the bench made again after a call reached the limit, it used about 8 times as many.
 - In 3 rewrites of Inkling with no skill, the writer closed its text with a wrong marker. So the writer's note stayed at the end of the text.
+
+### Rewrites that reached the token limit
+
+This section answers [issue 35](https://github.com/ironblock/skills/issues/35). It looks for the cause of the 4 empty rewrites of Inkling with the skill.
+
+Each of these rewrites failed in its second call. That call corrects the draft after the check. This section calls it the revision.
+
+All calls of this section ran on the faster of the two servers. They used "high" effort, unless this section says otherwise.
+
+- **The same prompts again:** the bench built the prompts of the 4 failed revisions again. Each prompt matched its record exactly. 2 of these prompts were sent again with the same limit of 48,000 tokens, and both reached the limit again.
+- **What the model did:** Inkling did not write the same lines again and again. In each of these 2 tries, more than 9 of 10 lines of its thinking occur only once. But it went through the source and the draft several times, and it decided some sentences again.
+- Inkling thought for a long time about each "check" line. Then it wrote the whole text in its thinking, and it checked the length of each sentence and each paragraph again. Inkling was still checking when it reached the limit.
+- Inkling also counted the words of sentences one at a time. Such counts filled 9% to 21% of the characters of its thinking. But counting words is not the main cost. In one try, Inkling counted words in about 1% of its thinking, and it still reached the limit.
+- **Changes to the skill:** a change to the Check section told the writer to correct only the sentences with a fault. The change also told the writer to do each step once. It said that the check counts the words, so the writer does not have to. With this change, 1 of 8 revisions finished.
+- A stronger form also told the writer not to check a sentence again unless the writer changed that sentence. It also told the writer not to count words. With it, 0 of 2 revisions finished. With both forms, Inkling still counted words.
+- 10 tries cannot show a small effect. They show only that the changes did not make most revisions finish.
+- **A very high limit:** with a limit of 200,000 tokens, 2 of 2 revisions stopped by themselves. One used 55,416 tokens. The other used 44,810 tokens, which is under the old limit. So the same prompt can finish under 48,000 tokens in one try and not in another.
+- **Medium effort:** with "medium" reasoning effort and the limit of 48,000 tokens, 2 of 2 revisions finished. They used 26,493 and 35,730 tokens. The check found 3 and 1 faults to fix in them. In the same 2 texts at "high" effort with the very high limit, it found 1 and 0.
+- In this test, the first drafts came from "high" effort. So this test does not show whether a whole rewrite at "medium" effort fits in 48,000 tokens. One try of each also cannot show an effect on quality.
+- **A higher limit:** Inkling rewrote the 4 texts of more than 600 words again, 3 times each. It used the same skill as before, with a limit of 96,000 tokens. None of the 12 rewrites came back empty, and each call stopped by itself. The longest call used 65,861 tokens.
+- 7 of the 24 calls used more than 48,000 tokens. 2 of the 7 were first drafts. The 7 calls are in 5 of the 12 rewrites. With the old limit, the first attempt of a call in each of these 5 rewrites would have reached the limit.
+- **Changed claims:** the judge found a change in 7 of the 12 rewrites. Two more agents read all 12, as in "Ticket rewrites". Both agents found a real change in 2 of the 12. The agent that checked claim by claim found a change in 7 of the 12.
+- In the first test, 8 rewrites of these texts did not come back empty. Both agents found a real change in 2 of the 8. The agent that checked claim by claim found one in 5 of the 8.
+- Other agents read 6 of the 8. The agents of this test read the other 2.
+- The 8 have fewer rewrites of the two longest texts than the 12. So compare text by text.
+- On the two shorter texts, both agents found a change in 2 of 6 rewrites in this test. In the first test, they found one in 0 of 5. On the two longer texts, they found 0 of 6 and 2 of 3.
+- On one of the shorter texts, no call used more than 41,000 tokens in either test. Its counts still differed between the two tests. Both agents found a change in 1 of 3 and in 0 of 3.
+- The agent that checked claim by claim found one in 3 of 3 and in 2 of 3. So the differences in this section are of the size of the noise. The higher limit did not clearly change the count of changed claims.
+- **So:** with a higher limit, each call stopped by itself. The skill makes Inkling think about 5 times as much, and on a long text one call can need more than 48,000 tokens. The changes to the skill did not make most revisions finish, so the skill stays as it is for now.
+- Only Inkling was tested. For it, in 12 of 12 rewrites of texts of 628 to 1,158 words, a limit of 96,000 output tokens was enough. If you use the skill with another small reasoning model, also give it a high limit.
+- **Changes to the bench:** the limit is now a setting. A call that reaches the limit now counts as failed, even when it has some text. The bench does not send such a call again.
+- Before, the bench sent such a call again, up to 3 times. In the first test, 3 of the 7 calls that reached the limit finished when the bench sent them again. With the new rule, the first test would have had 5 empty rewrites, not 4. So counts of empty rewrites from the new bench are not comparable with the old counts.
+- Before, the bench also kept a reply that the limit had cut off. No such reply was in the data of "A small open model" and of this section.
 
 ## Bugs found in the check
 
