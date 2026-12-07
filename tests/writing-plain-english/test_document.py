@@ -167,6 +167,73 @@ class Blocks(unittest.TestCase):
         self.assertIn(("fix", "long-paragraph"), found(f"**{paragraph}**\n"))
         self.assertTrue(document.parse("**Impact:**\n\nThe job fails.").blocks[0].bold_line)
 
+    def test_each_line_that_starts_with_a_bold_label_is_a_block(self):
+        text = ("**Status:** open\n**Owner:** data team  \n**Cause**: the disk on the export worker is full, and nobody\n"
+                "deletes the spool files\n**Next step:** move the spool to the data volume\n")
+        doc = document.parse(text)
+        self.assertEqual([(b.kind, b.line, [s.line for s in b.sentences]) for b in doc.blocks],
+                         [("paragraph", 1, [1]), ("paragraph", 2, [2]), ("paragraph", 3, [3]), ("paragraph", 5, [5])])
+        self.assertEqual(found(text), [])   # not one sentence of 29 words
+        self.assertEqual(found(f"- {text.replace(chr(10), chr(10) + '  ')}"), [])   # the same lines in a list item
+        self.assertEqual([b.kind for b in document.parse(f"Run details\n{text}").blocks], ["paragraph"] * 5)
+
+    def test_a_bold_label_after_a_full_stop_stays_in_the_paragraph(self):
+        # Markdown shows the lines as one paragraph or one list item, so the check counts all its sentences.
+        four = "The export fails each night. Users see stale data. The dashboard is wrong. Sales uses it."
+        cases = ((f"{four}\n**Cause:** The disk is full.\n", "paragraph", 5),
+                 (f"{four}\n**Note:** {four}\n", "paragraph", 8),
+                 (f"**Impact:** {four}\n**Cause:** {four}\n", "paragraph", 8),
+                 (f"- The export failed. The disk was full. The job stopped.\n  **Why:** The cache is stale. The index is old.\n",
+                  "list item", 5))
+        for text, what, n in cases:
+            with self.subTest(text=text):
+                self.assertEqual(len(document.parse(text).blocks), 1)
+                long = [f.text for f in rules.check(document.parse(text)) if f.rule == "long-paragraph"]
+                self.assertEqual(len(long), 1)
+                self.assertTrue(long[0].startswith(f"{n} sentences, and a {what} has at most 4"), long[0])
+        doc = document.parse("**Status:** open.\n**Owner:** data team\n**Due:** Friday\n")   # only a line with no end mark ends a block
+        self.assertEqual([[s.shown() for s in b.sentences] for b in doc.blocks], [["Status: open.", "Owner: data team"], ["Due: Friday"]])
+
+    def test_a_bold_label_before_sentences_stays_with_them(self):
+        for text in ("**Impact:** The export fails each night. Users see stale data.\n",
+                     "**Impact:**\nThe export fails each night. Users see stale data.\n"):
+            with self.subTest(text=text):
+                doc = document.parse(text)
+                self.assertEqual([[s.shown() for s in b.sentences] for b in doc.blocks],
+                                 [[text.split(". ")[0].replace("**", "") + ".", "Users see stale data."]])
+        # bold text that is not a label, or that is not at the start of a line, does not start a block
+        for text in ("The export job of\n**the data team** fails each night.\n", "The owner is **Dana:** she\nruns the job.\n"):
+            with self.subTest(text=text):
+                self.assertEqual(len(document.parse(text).blocks), 1)
+
+    def test_a_title_line_at_the_start_of_a_paragraph_is_a_heading(self):
+        sentence = ("The export job (the nightly one) fails each night when the spool volume on the worker is full, "
+                    "and the retry (the second attempt) does not run at all.")   # 25 words
+        for title in ("**What happened**", "*What happened*", "WHAT HAPPENED", "**Cause (confirmed)**"):
+            with self.subTest(title=title):
+                doc = document.parse(f"{title}\n{sentence}\n")
+                self.assertEqual([(b.kind, b.line) for b in doc.blocks], [("heading", 1), ("paragraph", 2)])
+                self.assertEqual(lengths(f"{title}\n{sentence}\n"), [25])   # the words of the title are not in the sentence
+                self.assertEqual(found(f"{title}\n{sentence}\n"), [("check", "asides")])
+        doc = document.parse("RUN METADATA\ntask: land\n")   # a title in capital letters needs no capital letter after it
+        self.assertEqual([b.kind for b in doc.blocks], ["heading", "paragraph"])
+        doc = document.parse("**Summary**\n**Status:** open\n")
+        self.assertEqual([b.kind for b in doc.blocks], ["heading", "paragraph"])
+
+    def test_a_line_that_can_wrap_into_a_sentence_is_not_a_title(self):
+        for text in ("The job runs until\nMay.\n",                       # plain prose can wrap before a name
+                     "**Never restart the worker**\nwhile the job runs.\n",   # the next line does not start a sentence
+                     "**Impact:**\nThe export fails.\n",                 # a label with a colon is part of the sentence
+                     "**The owner of the job is**\nDana.\n",            # the last word goes on to the next line
+                     "OK\nthe deploy is done\n",                         # too few capital letters for a title
+                     "*What happened*. The job failed.\nIt stopped.\n"):
+            with self.subTest(text=text):
+                self.assertNotIn("heading", [b.kind for b in document.parse(text).blocks])
+
+    def test_a_quotation_does_not_wrap_over_a_label_line(self):
+        doc = document.parse('**Note:** "the job\n**Owner:** data team" is a quote.\n')
+        self.assertEqual([s.shown() for _, s in doc.sentences()], ['Note: "the job', 'Owner: data team" is a quote.'])
+
     def test_the_text_in_an_html_block_is_read(self):
         cases = {
             '## Screenshot\n\n<img width="812" alt="Grafana panel" src="https://example.com/a.png">\n'

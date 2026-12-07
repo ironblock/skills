@@ -76,6 +76,7 @@ The check has a format only for Markdown, Slack and Jira. The check reads a text
 - Backticks in a Jira text. Jira shows them as they are, but the comparison of a rewrite with its source tells the writer to add them.
 - An arrow in a path in a menu gets a fix when no word near the path shows a menu, as in `Account → Keys has the key`. The check sees a path only after a word such as "Open" or "In", before a word such as "page", or after "Settings". A name with a number, such as `S3`, also gives a fix, because `V1 → V2` is a change and not a path.
 - Some negative questions get the fix "Does not" in place of a fix that moves the "not". Examples are `Doesn't Postgres retry?` and `What doesn't the job retry?`. The meaning stays, but the word order is wrong. A name after the contraction can be a verb, as in `Can't SSH in?`, so the check does not read it as the subject.
+- A text with no full stops, such as plain notes. The check reads several lines as one sentence. Then the check can report a long sentence, or two asides in brackets in one sentence. Only a title line at the start, such as `RUN METADATA`, is split off.
 
 ### Tests
 

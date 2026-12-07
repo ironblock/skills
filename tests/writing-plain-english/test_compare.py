@@ -6,7 +6,7 @@ import unittest
 HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "skills", "writing-plain-english")
 sys.path.insert(0, HERE)
 try:
-    from plainlint import compare, document
+    from plainlint import compare, document, rules
 except ImportError:   # markdown-it-py is not installed
     document = None
 
@@ -94,6 +94,64 @@ class Headings(unittest.TestCase):
                          ("*Q&amp;A for the export rollout*\nThe export job is not running yet.\n",) * 2):
             with self.subTest(old=old):
                 self.assertEqual(diff(old, new, "slack"), [])
+
+
+def latin(old, new):
+    """The "latin" findings of a rewrite, as check.py joins them: (level, line, text)."""
+    doc = document.parse(new)
+    got = rules.check(doc) if old is None else compare.kept_latin(document.parse(old), doc)
+    return [(f.level, f.line, f.text) for f in got if f.rule == "latin"]
+
+
+@unittest.skipUnless(document, "needs markdown-it-py")
+class Latin(unittest.TestCase):
+    def test_etc_that_the_source_has_too_is_a_hint(self):
+        got = latin("Check the disk, the quota, etc. before the deploy.", "Check the disk, the quota, etc. first.")
+        self.assertEqual(got, [("check", 1, '"etc.": the source has it too. If the source names the other items, write them. '
+                                            'If not, keep "etc.", and name it in your reply.')])
+        self.assertEqual([lvl for lvl, _, _ in latin("Check the disk etc. first.", "Check the disk etc first.")], ["check"])
+
+    def test_etc_with_no_source_or_not_in_the_source_is_a_fix(self):
+        new = "Check the disk, the quota, etc. first."
+        for old in (None, "Check the disk and the quota first."):
+            with self.subTest(old=old):
+                self.assertEqual(latin(old, new), [("fix", 1, '"etc.": write the items by name.')])
+
+    def test_eg_and_ie_stay_a_fix_when_the_source_has_them(self):
+        # The fix only changes the words, so the writer does not need anything that the source does not give.
+        old = "Use a queue, e.g. SQS. The limit, i.e. the hard limit, is 5."
+        self.assertEqual([lvl for lvl, _, _ in latin(old, old)], ["fix", "fix"])
+
+    def test_the_source_gives_the_hint_once_for_each_etc_that_it_has(self):
+        got = latin("Check the disk, the quota, etc. first.", "Check the disk, the quota, etc.\n\nThen check the logs, the alerts, etc.")
+        self.assertEqual([(lvl, line) for lvl, line, _ in got], [("check", 1), ("fix", 3)])
+
+    def test_two_etc_on_one_line_are_counted_as_two(self):
+        # The rules give the same finding twice on the line. The source gives the hint for one of them, and the other stays a fix.
+        new = "Check the disk, the quota, etc. first. Then check the logs, the alerts, etc."
+        for old, want in (("Check the disk, the quota, etc. first.", [("check", 1), ("fix", 1)]),
+                          ("Check the disk etc. first. Then check the logs etc.", [("check", 1)])):
+            with self.subTest(old=old):
+                self.assertEqual([(lvl, line) for lvl, line, _ in latin(old, new)], want)
+
+    def test_etc_in_code_or_a_quotation_of_the_source_is_not_in_the_source(self):
+        new = "Check the disk, the quota, etc. first."
+        for old in ("Run `check --disk --quota etc.` first.", 'The ticket says "check the disk, etc." and nothing more.'):
+            with self.subTest(old=old):
+                self.assertEqual([lvl for lvl, _, _ in latin(old, new)], ["fix"])
+
+
+@unittest.skipUnless(document, "needs markdown-it-py")
+class Excerpts(unittest.TestCase):
+    def test_each_finding_shows_its_excerpt_on_one_line(self):
+        old = 'The job fails because the disk is full. See <a href="https://example.test/runbook/export\nfails">the runbook</a>.\n'
+        new = "**Next\nsteps**\n\nThe job fails.\n\nCause of the\nfailure\n---\n\nThe disk is full.\n"   # a heading on two lines
+        got = findings(old, new)
+        self.assertEqual(sorted({f.rule for f in got}), ["missing-link", "new-heading"])
+        for f in got:
+            with self.subTest(rule=f.rule):
+                self.assertNotIn("\n", f.text)
+        self.assertIn('"Next steps" is not in the source.', [f.text for f in got if f.rule == "new-heading"][0])
 
 
 @unittest.skipUnless(document, "needs markdown-it-py")

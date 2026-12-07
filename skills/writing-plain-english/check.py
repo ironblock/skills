@@ -101,9 +101,11 @@ def emit(text):
 def report(paths, texts, mode, fmt="markdown"):
     from plainlint import compare, document, rules
     new = document.parse(texts[-1], fmt)
-    findings = rules.check(new)
     if len(paths) == 2:
-        findings += compare.check(document.parse(texts[0], fmt), new)
+        old = document.parse(texts[0], fmt)
+        findings = compare.kept_latin(old, new) + compare.check(old, new)
+    else:
+        findings = rules.check(new)
     findings.sort(key=lambda f: (f.level != "fix", f.line))
     fixes = sum(f.level == "fix" for f in findings)
     head = f"{paths[-1]}: {fixes} to fix, {len(findings) - fixes} to check"

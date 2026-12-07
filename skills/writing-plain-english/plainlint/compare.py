@@ -10,15 +10,20 @@ import re
 
 from . import rules, words
 from .document import HOLDER, NUMBER
-from .rules import Finding
+from .rules import LATIN, Finding
 
 LONGER = 1.4        # a rewrite with more than 1.4 times the words of its source gets a finding
 HEADING_WORDS = 6   # a longer heading is a title or a sentence, and a rewrite may reword those
 EMOJI = re.compile(r"(?<![\w:])(?::[a-z0-9_+'-]+:)+(?![\w:])")   # ":+1:" and ":100:" are emoji, not numbers
 MONTH = re.compile(r"\bMay\b")
+# The fix for "etc." is to name the items, and only the source can give them. The fix for "e.g." or "i.e." only changes
+# the words, so it stays a fix when the source has them too.
+NEEDS_SOURCE = ("etc",)
+LATIN_SAID = re.compile(r'\A"([^"]+)"')   # the abbreviation, as a "latin" finding shows it
 
 
 def _squash(s):
+    """The text on one line, as a finding shows it."""
     return " ".join(s.split())
 
 
@@ -125,12 +130,36 @@ def _words(raw):
     return sum(1 for w in raw.split() if re.search(r"[^\W_]", w))
 
 
+def _latin_key(said):
+    return said.lower().replace(".", "")   # "etc." and "etc" are the same abbreviation
+
+
+def kept_latin(old, new):
+    """The findings of the rules on the rewrite new, with a "latin" fix made a hint when the source has the same "etc.".
+
+    The source may not name the items. Then the writer cannot name them, and must keep "etc.".
+    The source gives this hint as many times as it has the abbreviation. Each other one stays a fix.
+    Each "etc." of the rewrite is counted, also when a line has two. Only then are the same findings on a line made one.
+    """
+    left = collections.Counter(_latin_key(m.group(0)) for _, s in old.sentences() for m in LATIN.finditer(s.text))
+    out = []
+    for f in rules.each(new):
+        said = LATIN_SAID.match(f.text) if f.rule == "latin" and f.level == "fix" else None
+        key = _latin_key(said.group(1)) if said else ""
+        if key in NEEDS_SOURCE and left[key] > 0:
+            left[key] -= 1
+            f = Finding("check", f.line, f.rule, f'"{said.group(1)}": the source has it too. If the source names the other items, '
+                                                 f'write them. If not, keep "{said.group(1)}", and name it in your reply.')
+        out.append(f)
+    return rules.unique(out)
+
+
 def check(old, new):
     out = _missing_code(old, new)
     for n in _lost(_numbers(old), _numbers(new, new.code), key=_number_key):
         out.append(Finding("fix", 0, "missing-number", f'"{n}" is in the source and not in the rewrite. Put it back on its claim.'))
     for url in _lost((u.rstrip("/.,") for u in old.links if u), (u.rstrip("/.,") for u in new.links if u)):
-        out.append(Finding("fix", 0, "missing-link", f"<{url}> is in the source and not in the rewrite. Put it back."))
+        out.append(Finding("fix", 0, "missing-link", f"<{_squash(url)}> is in the source and not in the rewrite. Put it back."))
 
     a, b = _counts(old), _counts(new)
     for cls in words.CLASSES:
@@ -152,7 +181,7 @@ def check(old, new):
             name = _key(re.sub(r"^\s*\d+[.)]\s*", "", block.text()))
             if name and len(name.split()) <= HEADING_WORDS and f" {name} " not in f" {source} ":
                 out.append(Finding("check", block.line, "new-heading",
-                                   f'"{block.text().strip("*: ")}" is not in the source. Check that the source has the content under it.'))
+                                   f'"{_squash(block.text()).strip("*: ")}" is not in the source. Check that the source has the content under it.'))
 
     wa, wb = _words(old.raw), _words(new.raw)
     if wa and wb / wa > LONGER:
