@@ -136,7 +136,13 @@ Change the structure in these cases:
    - If the check prints that it did not run, tell the user what it needs. Then check the text against Sentences and Words by reading. Do not say that the check passed.
 2. Do what each "fix" line says. If a long sentence must stay whole, name it in your reply.
 3. Read each "check" line and decide. A "check" line is a hint.
-4. Read the result as someone who was not there. The check does not find:
+4. Get a reader who was not there. What you know hides the gaps in the text from you.
+   - If the text has more than about 100 words and you can start a subagent, start one. Ask it to list what it would change before the text is used, most important first.
+   - Put the text itself in the prompt of the subagent. Add only the groups of readers, the terms that each group knows, and what the text is for. Do not give it a path, your notes or this skill.
+   - The subagent did not see your sources. Check each item against them before you change the text. In your reply, say which items you did not take.
+   - If the text is shorter, read it again as someone who was not there.
+   - If the text is longer and you cannot start a subagent, read it again in the same way. In your reply, say that no fresh reader read the text.
+5. Read the text for what the check does not find:
    - a sentence with two ideas, or a stiff sentence.
    - a step of more than 20 words.
    - an idiom outside its short list.
