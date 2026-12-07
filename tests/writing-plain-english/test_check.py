@@ -147,6 +147,13 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(self.run_check("Set `x` to 5.", "Set the value.").returncode, 1)
         self.assertEqual(subprocess.run([sys.executable, os.path.join(HERE, "check.py")], capture_output=True).returncode, 2)
 
+    def test_etc_that_the_source_has_is_a_hint_in_a_rewrite(self):
+        new = "Check the disk, the quota, etc. first."
+        alone, rewrite = self.run_check(new), self.run_check("Check the disk, the quota, etc. before you deploy.", new)
+        self.assertEqual((alone.returncode, rewrite.returncode), (1, 0))
+        self.assertRegex(alone.stdout, r'fix +L1 +latin +"etc\.": write the items by name\.')
+        self.assertRegex(rewrite.stdout, r'check +L1 +latin +"etc\.": the source has it too\.')
+
     def test_a_finding_names_its_line_and_its_fix(self):
         out = self.run_check("The job isn't running.").stdout
         self.assertIn("1 to fix, 0 to check", out)
