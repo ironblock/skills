@@ -33,8 +33,15 @@ def _flat(text):
 
 
 ARROW = re.compile(r"[→⇒⟶⟹➜➔➡←⇐⟵⟸]|(?<![-<=!])(?:-+|=+)>|(?<![<-])<-+(?![->])")   # not "<->", "<=>", "<=" or ">="
+# A word in the name of a menu item: "Settings", "Wi-Fi", "Node.js", or "&" in "Privacy & Security".
+MENU_WORD = r"(?:&|[^\W_](?:[\w&+'’/-]|\.(?=\w))*)"
+MENU_WORDS = re.compile(MENU_WORD)
+FIRST_WORDS = re.compile(rf"\s*{MENU_WORD}(?:\s+{MENU_WORD}){{0,3}}")      # at most 4 words at the start, with only spaces between
+OPENING = re.compile(r"[(\[\"“‘']*")   # the marks that can open a name or a question: "(Settings → Billing)"
 CONTRACTION = re.compile(r"\b[A-Za-z]+(?:n['’]t|['’](?:re|ve|ll|d|m))\b"
                          r"|\b(?:it|that|there|here|what|who|where|when|why|how|he|she|let(?!['’]s\s+(?-i:Encrypt)\b))['’]s\b", re.I)
+QUESTION_LEAD = re.compile(OPENING.pattern + r"(?:(?:So|But|And|Then|Or),?\s+)?")   # what can come before "Isn't" in a question
+QUESTION_END = re.compile(r"\?[\"”’')\]]*$")
 # The last full stop can be missing ("e.g SQS", "etc and"). With no full stop, "eg", "ie", "etc" and "vs" match only in
 # small letters, because "VS Code" and "Visual Studio (VS)" are names.
 LATIN = re.compile(r"(?<![\w./])(?:e\.g\.?|i\.e\.?|etc\.|cf\.|viz\.|(?-i:(?:eg|ie|etc|vs)\.?|(?:Eg|Ie|Vs)\.))(?![\w/])", re.I)
@@ -82,6 +89,79 @@ def _expand(c, after=""):
     return None
 
 
+def _negative_question(t, m):
+    """The word for the negative contraction m when it starts the question t: "Isn't the job running?" gives "Is".
+    "" when no one word fits, and None when t is not such a question."""
+    c = m.group(0)
+    low = c.lower().replace("’", "'")
+    if not low.endswith("n't") or not QUESTION_LEAD.fullmatch(t, 0, m.start()) or not QUESTION_END.search(t):
+        return None
+    word = words.POSITIVE[low] if low in words.POSITIVE else low[:-3]
+    if not word:
+        return ""
+    return word[0].upper() + word[1:] if c[0].isupper() else word
+
+
+def _capital(word):
+    return word[0].isupper() or re.match(r"[a-z]+[A-Z]", word) is not None   # "Settings", or a name such as "iCloud"
+
+
+def _name(ws):
+    """True when the words ws can be the name of a menu item: 1 to 3 words, a capital letter first, and no verb."""
+    def verb(w):
+        return w.islower() and (w in words.VERBS or (w.endswith("ed") and not w.endswith("eed")))
+    return 1 <= len(ws) <= 3 and _capital(ws[0]) and not any(map(verb, ws))
+
+
+def _name_before(text, at):
+    """The start of the name at the end of text, or None. The name starts at the last word with a capital letter, and a
+    mark such as "(" can come before it. at is the place of text in the sentence."""
+    tokens = list(re.finditer(r"\S+", text))[-3:]
+    for i in range(len(tokens) - 1, -1, -1):
+        lead = OPENING.match(tokens[i].group(0)).end()
+        word = tokens[i].group(0)[lead:]
+        if not MENU_WORDS.fullmatch(word):
+            return None
+        if _capital(word):
+            return at + tokens[i].start() + lead if _name([word] + [t.group(0) for t in tokens[i + 1:]]) else None
+        if lead:
+            return None   # a mark before a small word: no name starts here
+    return None
+
+
+def _name_after(text, at):
+    """The end of the name at the start of text, or None. The name ends at a mark, at the end of text, or before a word
+    such as "and". at is the place of text in the sentence."""
+    m = FIRST_WORDS.match(text)
+    ws = list(MENU_WORDS.finditer(m.group(0))) if m else []
+    for k in range(1, min(len(ws), 3) + 1):
+        if k == len(ws) or ws[k].group(0) in words.MENU_JOINS:
+            return at + ws[k - 1].end() if _name([w.group(0) for w in ws[:k]]) else None
+    return None
+
+
+def _menu_paths(t, arrows):
+    """(start, end) of each path in a menu among the arrows of t, such as "Settings → Billing → Usage", and the arrows
+    that are not in a path. An arrow is in a path when it points right and has a short name on each side."""
+    paths, others, joined = [], [], False
+    for i, a in enumerate(arrows):
+        left = arrows[i - 1].end() if i else 0
+        right = arrows[i + 1].start() if i + 1 < len(arrows) else len(t)
+        points_left = a.group(0)[0] in "<←⇐⟵⟸"
+        start = None if points_left else _name_before(t[left:a.start()], left)
+        end = None if start is None else _name_after(t[a.end():right], a.end())
+        if end is None:
+            others.append(a)
+            joined = False
+            continue
+        if joined and all(MENU_WORDS.fullmatch(w) for w in t[left:a.start()].split()):
+            paths[-1] = (paths[-1][0], end)   # only a name is between this arrow and the one before: one path
+        else:
+            paths.append((start, end))
+        joined = True
+    return paths, others
+
+
 def _unit(word):
     low = word.lower()
     return low in words.UNITS or (low.endswith("s") and low[:-1] in words.UNITS)
@@ -100,9 +180,18 @@ def _sentence_findings(block, s):
 
     if ";" in t:
         add("fix", "semicolon", f'"{_flat(s.shown())[:60]}…": write two sentences.')
-    for m in ARROW.finditer(t):
+    paths, others = _menu_paths(t, list(ARROW.finditer(t)))
+    for m in others:
         add("fix", "arrow", f'"{m.group(0)}": write the verb in words ("When the disk is full, the upload stops.").')
+    for start, end in paths:
+        add("check", "arrow", f'"{_flat(s.shown(t[start:end]))}": if this is a path in a menu, it can stay. '
+                              f'If an arrow stands for a verb, write the verb in words.')
     for m in CONTRACTION.finditer(t):
+        word = _negative_question(t, m)
+        if word is not None:   # the Words table of SKILL.md: "Isn't the job running?" becomes "Is the job running?"
+            how = f'write "{word}", with no "not" in the question' if word else 'write the question with no "not"'
+            add("fix", "contraction", f'"{m.group(0)}": {how} ("Is the job running?").')
+            continue
         full = _expand(m.group(0), t[m.end():])
         add("fix", "contraction", f'"{m.group(0)}": write "{full}".' if full else f'"{m.group(0)}": write the words in full.')
     for m in LATIN.finditer(t):
@@ -112,6 +201,15 @@ def _sentence_findings(block, s):
         add("fix", "tilde", f'"{m.group(0)}": write "about {m.group(1)}".')
     for m in PER.finditer(t):
         nxt, as_per = m.group(1) or m.group(2), m.group(0).lower().startswith("as")
+        latin = None if as_per else nxt.lower()
+        if latin in words.PER_LATIN:   # "per capita": "per" does not mean "for each capita"
+            after = ", after the noun" if m.group(1) else ""
+            add("fix", "latin", f'"{_flat(m.group(0))}": write "{words.PER_LATIN[latin]}"{after}.')
+            continue
+        if latin in words.PER_LATIN_HINTS:   # "per se"
+            add("check", "latin", f'"{_flat(m.group(0))}": write what it means in plain words, '
+                                  f'such as "{words.PER_LATIN_HINTS[latin]}".')
+            continue
         if m.group(2) and not as_per and (_unit(nxt) or nxt[0].isdigit()):
             continue   # a unit or a rate: "40 requests per second", "1 failure per 1,000 requests"
         if m.group(1) and t[m.start() - 1:m.start()] == "-" and _unit(nxt):

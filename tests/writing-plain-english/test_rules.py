@@ -64,6 +64,24 @@ class Words(unittest.TestCase):
     def test_a_contraction_with_no_one_expansion(self):
         self.assertEqual(said("That ain't the cause.", "contraction"), ['"ain\'t": write the words in full.'])
 
+    def test_a_question_that_starts_with_a_negative_contraction(self):
+        # The Words table of SKILL.md: "Isn't the job running?" becomes "Is the job running?", with no "not".
+        for text, c, word in (("Isn't the job running?", "Isn't", "Is"), ("Doesn't the export retry?", "Doesn't", "Does"),
+                              ("Can't the worker retry?", "Can't", "Can"), ("Won't the job retry?", "Won't", "Will"),
+                              ("Aren’t the tests green?", "Aren’t", "Are"), ("But isn't the job running?", "isn't", "is"),
+                              ("(Shouldn't the export retry?)", "Shouldn't", "Should")):
+            with self.subTest(text=text):
+                self.assertEqual(said(text, "contraction"),
+                                 [f'"{c}": write "{word}", with no "not" in the question ("Is the job running?").'])
+        self.assertEqual(said("Ain't the job done?", "contraction"),
+                         ['"Ain\'t": write the question with no "not" ("Is the job running?").'])
+
+    def test_a_negative_contraction_that_does_not_start_a_question(self):
+        for text, c, full in (("The job isn't running.", "isn't", "is not"), ("Why isn't the job running?", "isn't", "is not"),
+                              ("Don't restart the job.", "Don't", "Do not"), ("Isn't it odd that the job stops.", "Isn't", "Is not")):
+            with self.subTest(text=text):
+                self.assertEqual(said(text, "contraction"), [f'"{c}": write "{full}".'])
+
     def test_other_arrows(self):
         for arrow in ("-->", "==>", "⟶", "➜", "<-", "←"):
             with self.subTest(arrow=arrow):
@@ -71,6 +89,31 @@ class Words(unittest.TestCase):
                                                                                      '("When the disk is full, the upload stops.").'])
         self.assertEqual(found("If m == 1, the loop exits, and if m >= 2, it retries. The score is 7.8e-3, and x <= y holds. "
                                "The link a <-> b holds."), [])
+
+    def test_an_arrow_in_a_path_in_a_menu_is_not_a_verb(self):
+        hint = ": if this is a path in a menu, it can stay. If an arrow stands for a verb, write the verb in words."
+        for text, path in (("Select Settings → Billing → Usage.", "Settings → Billing → Usage"),
+                           ("Open File -> Export.", "File -> Export"),
+                           ("Click **Settings** → **Billing** and copy the key.", "Settings → Billing"),
+                           ("Turn on the limit (Settings → Billing).", "Settings → Billing"),
+                           ("Go to Settings → Developer settings → Personal access tokens, and create a token.",
+                            "Settings → Developer settings → Personal access tokens"),
+                           ("Open Settings → Privacy & Security → Full Disk Access.", "Settings → Privacy & Security → Full Disk Access")):
+            with self.subTest(text=text):
+                self.assertEqual(found(text), [("check", "arrow")])
+                self.assertEqual(said(text, "arrow"), [f'"{path}"{hint}'])
+        self.assertEqual(found("Open File > Export."), [])
+
+    def test_an_arrow_used_as_a_verb_next_to_a_name(self):
+        fix = 'write the verb in words ("When the disk is full, the upload stops.").'
+        for text, arrow in (("Disk full → upload stopped.", "→"), ("Disk full → Upload stopped.", "→"),
+                            ("Job failed → Retry.", "→"), ("The disk is full → Upload stops.", "→"),
+                            ("Rename `old` → `new` in the config.", "→"), ("The version went from v1 → v2.", "→"),
+                            ("Settings ← Billing.", "←"), ("Cache miss → Database read takes about 40 ms.", "→")):
+            with self.subTest(text=text):
+                self.assertEqual(said(text, "arrow"), [f'"{arrow}": {fix}'])
+        text = "Open Settings → Billing, and if the disk is full → raise the quota."
+        self.assertEqual(sorted(found(text)), [("check", "arrow"), ("fix", "arrow")])
 
 
 @unittest.skipUnless(document, "needs markdown-it-py")
@@ -84,6 +127,25 @@ class Per(unittest.TestCase):
                 self.assertEqual(found(text), [])
         self.assertIn(("fix", "per"), found("Each node gets 2 GiB per pod."))
         self.assertIn(("fix", "per"), found("The plan has per-second billing."))
+
+    def test_per_in_a_latin_phrase(self):
+        self.assertEqual(said("The cost per capita is low.", "latin"), ['"per capita": write "for each person".'])
+        self.assertEqual(said("The fee per annum is 300 dollars.", "latin"), ['"per annum": write "each year".'])
+        self.assertEqual(said("The per-capita cost is low.", "latin"), ['"per-capita": write "for each person", after the noun.'])
+        self.assertEqual(found("The cost per se is not the problem."), [("check", "latin")])
+        self.assertEqual(said("The cost per se is not the problem.", "latin"),
+                         ['"per se": write what it means in plain words, such as "by itself".'])
+        for text in ("The cost per capita is low.", "The fee per annum is 300 dollars.", "The cost per se is not the problem."):
+            with self.subTest(text=text):
+                self.assertEqual(said(text, "per"), [])
+
+    def test_per_outside_a_latin_phrase_keeps_its_fix(self):
+        self.assertEqual(said("Set a limit per job.", "per"),
+                         ['"per job": write "for each job". If "per" means "as the job says", name the source in words.'])
+        self.assertEqual(said("As per the design note, the job retries.", "per"),
+                         ['"As per the": name the source in words ("as the design note says").'])
+        self.assertEqual(said("Set a per-job limit.", "per"),
+                         ['"per-job": write "for each job", after the noun ("a limit for each job").'])
 
     def test_per_before_a_code_span(self):
         self.assertEqual(said("Set a limit of 1 lock per `tenant_id` in the scheduler.", "per"),

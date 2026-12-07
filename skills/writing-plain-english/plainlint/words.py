@@ -13,6 +13,10 @@ CONTRACTIONS = {
     "it'll": "it will", "that'll": "that will",
 }
 
+# The word for a negative contraction that starts a question: "Isn't the job running?" becomes "Is the job running?".
+# A contraction that is not in this list loses its "n't": "Doesn't" becomes "Does". None: no one word fits.
+POSITIVE = {"can't": "can", "won't": "will", "shan't": "shall", "ain't": None}
+
 # "'s" is "has", and "'d" is "had", before these words: "it's been" is "it has been". A word that ends in "-ed" after "'d"
 # is also "had": "they'd merged". One adverb can come between: "they'd already merged".
 HAS_NEXT = ("been", "got", "gotten", "had")
@@ -28,6 +32,19 @@ LATIN = {"eg": "for example", "ie": "that is", "etc": "the items by name", "cf":
 UNITS = ("second", "sec", "minute", "min", "hour", "hr", "day", "week", "month", "year", "cent", "request", "token", "run",
          "call", "ns", "µs", "μs", "ms", "s", "kb", "mb", "gb", "tb", "kib", "mib", "gib", "tib", "core", "node", "user",
          "gpu", "step", "turn", "byte", "line", "item")
+
+# "per" in a Latin phrase: the word after "per", and the words to write instead.
+PER_LATIN = {"capita": "for each person", "annum": "each year"}
+# The meaning of these phrases depends on the sentence, so the finding is a hint: the word after "per", and one plain meaning.
+PER_LATIN_HINTS = {"se": "by itself"}
+
+# An arrow between short names is a path in a menu: "Settings → Billing → Usage". A name has no verb. A word in small
+# letters that is in this list is a verb, and so is a word in small letters that ends in "-ed", such as "stopped".
+VERBS = ("is", "are", "was", "were", "be", "been", "has", "have", "had", "does", "did", "will", "can", "must", "should",
+         "would", "could", "may", "might")
+# A name after the last arrow ends at a mark, at the end of the sentence, or before one of these words:
+# "Open Settings → Billing and copy the key."
+MENU_JOINS = ("and", "or", "to", "then", "in", "on", "at", "for", "from", "under", "with")
 
 # A generic phrasal verb, and one verb that can take its place.
 PHRASAL = {
