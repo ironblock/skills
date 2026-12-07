@@ -14,15 +14,15 @@ python3 check.py --json ...       # the findings and the sentence lengths as JSO
 python3 check.py --format slack ...   # the markup of the text: markdown (the default), slack or jira
 ```
 
-Each finding names its line and its fix. A `fix` finding is a rule that a pattern decides. A `check` finding is a hint.
+Each finding names its line and its fix. A `fix` finding comes from a rule that a pattern decides. A `check` finding is a hint.
 
 Exit status: 0 with no `fix` finding, 1 with one or more, and 2 when the check did not run.
 
-`--counts` prints no text of the document, so its output is safe to share when the document is not.
+`--counts` prints only the numbers, and no text of the document.
 
 ### Formats
 
-Markdown is the default. `--format slack` reads Slack mrkdwn, and `--format jira` reads Atlassian wiki markup (Jira, Confluence). In both, a line break ends a line, so each line is its own block.
+Markdown is the default. `--format slack` reads Slack mrkdwn, and `--format jira` reads Atlassian wiki markup (Jira, Confluence). In both, each line is its own block.
 
 Each format is one function in `plainlint/formats.py` that turns its text into Markdown and keeps the line numbers. To add a format, write that function and add it to `FORMATS`.
 
@@ -32,7 +32,7 @@ Python 3.10 or later, and the package `markdown-it-py`, which parses the Markdow
 
 - With [uv](https://docs.astral.sh/uv/) on the machine, nothing else is needed. If Python cannot import the package, the check runs itself again under `uv`, and `uv` gets the package.
 - With no `uv`, install the package in a virtual environment: `python3 -m venv .venv && .venv/bin/pip install markdown-it-py`. Then run the check with `.venv/bin/python`.
-- With neither, the check stops with status 2 and says so. It never installs anything by itself.
+- With neither, the check stops with status 2 and says so. It never installs a package into your Python.
 
 ### What it does not check
 
@@ -41,6 +41,13 @@ Python 3.10 or later, and the package `markdown-it-py`, which parses the Markdow
 - Noun stacks, a passive with no actor, and "since" or "as" used for a reason. These need a part-of-speech tagger.
 - Idioms and phrasal verbs outside the short lists in `plainlint/words.py`. Add an entry when a real text shows the need.
 - Markup that it has no format for. A text in another markup is read as Markdown, so some findings will be wrong.
+
+### Known bugs
+
+- A sentence that starts with a lowercase name, such as `npm` or `jq`. The check cannot tell it from a sentence that goes on after an abbreviation, so it joins the two sentences.
+- In the comparison of a rewrite with its source, a decimal with no leading zero, such as `.5`. The check reads it as no number. A sign after a letter, as in `UTC-5`, is not a number either, so a change to `UTC+5` gives no finding.
+- Steps numbered "Step 1:" in the source that become a numbered list in the rewrite. The check reports the numbers as missing.
+- Backticks in a Jira text. Jira shows them as they are, but the comparison of a rewrite with its source tells the writer to add them.
 
 ### Tests
 

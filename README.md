@@ -4,17 +4,17 @@ Agent skills, each in its own folder with a `SKILL.md` that agent harnesses can 
 
 ## writing-plain-english
 
-The skill is for writing or rewriting text that a person will read without your session. Such text can be a ticket, a pull request description, a review comment, a chat message, a summary, a usage guide or a report. Its readers include people who read English as a second language, and mixed groups such as specialists and managers. A rewrite does not change the claims of its source.
+The skill is for writing or rewriting text that a person will read without your session. Such text can be a ticket, a pull request description, a review comment, a chat message, a summary, a usage guide or a report. Its readers include people who read English as a second language, and mixed groups such as specialists and managers. In a rewrite, the skill asks the writer to keep the claims of the source.
 
 - `SKILL.md` is the skill.
-- `check.py` is the check it runs. The check needs Python 3 and the package `markdown-it-py`, which `uv` gets by itself.
+- `check.py` is the check it runs. The check needs Python 3.10 or later and the package `markdown-it-py`. With `uv` on the machine, `uv` gets the package.
 - `README.md` in the folder describes the check and what it does not cover.
 
-The skill was tuned on agent-written tickets and issues. A model rewrote each text with a draft of the skill. One judge compared each rewrite with its source. A second judge compared the rewrites of two drafts, for a reader of English as a second language.
+The skill was tuned on tickets and issues that agents wrote, and later on invented chat summaries. A model rewrote each ticket with a draft of the skill, and a judge compared each rewrite with its source.
 
-The first judge used this rule: a rewrite changes a text materially when a reader without the session would act or believe differently. A change in how sure the reader is also counts.
+A rewrite changed a claim when a reader who did not see the session would act or believe differently. A change in how sure the reader is also counts. In 10 rewrites, 1 changed a claim.
 
-A later test used invented chat summaries for mixed groups of readers. With the skill, the summaries had fewer writing faults. Reader models answered questions about them equally well with the skill and without it.
+In the tests on chat summaries, the later drafts of the skill gave summaries with fewer writing faults and fewer unsupported claims. Reader models answered 2 to 3 points fewer questions right with the skill. These tests are too small to show whether that gap is real. `results/writing-plain-english.md` records each test and its limits.
 
 To use it, copy the folder into your harness's skills directory.
 
