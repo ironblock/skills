@@ -16,10 +16,11 @@ This file records the tests of the skill and of its check. The file holds no tex
 - **Result for draft 9b (2026-12-04):** the same, 1 of 10 and 1.26. Draft 9b does not have the reader rule. With both drafts, the rewrite that changed a claim was of the same text.
 - **Texts that tuned the drafts:** while the eighth draft was tuned, eight earlier forms of it rewrote these same 10 texts. Each form changed a claim in 0 to 2 of them. The third draft also changed a claim in 1 of 10.
 - So the eighth draft, and draft 9b that comes from it, were tested on the texts that tuned the eighth draft. Also, this count did not tell the drafts apart.
-- **No comparison with no skill:** no writer without the skill rewrote these 10 texts. So this test cannot show whether the skill keeps the claims better than no skill.
-- **Old drafts:** both drafts are older than the skill in this repository. For example, neither has the reader rule or the fresh reader in the Check section. No test of tickets used the present skill.
+- **No comparison with no skill:** in this test, no writer without the skill rewrote these 10 texts. So this test cannot show whether the skill keeps the claims better than no skill. The section "A small open model" has that comparison, on these 10 texts and the 4 tickets below.
+- **Old drafts:** both drafts are older than the skill in this repository. For example, neither has the reader rule or the fresh reader in the Check section. Until 2026-12-07, no test of tickets used the present skill.
 - **Other tickets (2026-12-02):** the only rewrites with no skill are of 4 other tickets, with one try for each arm. With no skill, 4 of 4 rewrites changed a claim. With either of two early drafts of the skill, 0 of 4 did.
 - **A small model:** Inkling 2 Mini also rewrote these 4 tickets. With no skill, 2 of its 4 rewrites changed a claim. With the two early drafts, 4 of its 8 rewrites came back empty, and 2 of the other 4 changed a claim.
+- The section "A small open model" tests the skill at commit `6f0ccb7` with this model. Its `SKILL.md` differs from the present one in one example.
 - During the tuning, a second judge compared the rewrites of two drafts, for a reader of English as a second language. Its verdicts are not recorded here.
 
 ## Chat summaries for mixed readers (2026-12-04)
@@ -201,6 +202,83 @@ The note leaves out these measures of the bench:
 - **Each fault:** the count for each of the ten faults. The column "Faults in each summary" adds them up. The section on each test gives the counts of single faults that this note uses.
 - **The score for each group of readers:** these scores use the old answer keys. For each group, "Skill" in each batch scored the same as "No skill" or lower. So did each draft of 2026-12-04. The note gives only the mean for all groups, to keep the tables short.
 - **Guesses and where a reader stopped:** each reader also listed the phrases that it had to guess, and said where it found what it needed. The bench does not count these, so the note does not report them.
+
+## A small open model (2026-12-07)
+
+This section answers [issue 15](https://github.com/ironblock/skills/issues/15): does the skill work for a small open model?
+
+- **Writers:** Inkling 2 Mini, a small open model, and Claude Opus 5.5. Inkling ran on two servers with different hardware and different serving software. Each call to Inkling asked for "high" reasoning effort, and allowed at most 48,000 output tokens. The thinking counts in these tokens.
+- **The skill:** the chat summaries used the skill at commit `bfc8d23`, and the ticket rewrites used commit `6f0ccb7`. `SKILL.md` is the same in both commits. Only the check differs.
+- **Judges:** Claude Opus 5.5 judged both tests. The reader model was Claude Sonnet 5.5. Opus also wrote 42 of the summaries and 84 of the rewrites, and a judge may favour text from its own model.
+- **A term of the cases in the skill:** in both commits, one example in `SKILL.md` explained a term that the chat-summary cases also use. So a writer with the skill got the meaning of that one term from the skill. Commit `f939bee` replaced the example.
+- **Tests:** the tests used only reader models. No test measured readers of English as a second language.
+
+### Chat summaries
+
+- **Cases and method:** the 7 invented cases and the method of "Effect on the writer".
+- Each arm with the skill got the check, the narrow review and the strict writer. These arms made 3 to 5 calls for each summary, and the arms with no skill made 1 call. So this test cannot separate the effect of the skill from the effect of the extra passes.
+- **Tries:** Inkling had 6 tries for each case and arm on one server. Opus had 3 tries for each case and arm. The second server stopped after 16 summaries of 3 cases, so the table leaves out its summaries.
+- **Scores:** the scores use the new answer keys of issue 16. "First 100 words" uses the fair cut of issue 16. That cut tries not to end on a heading or a label, and it tells the reader that the message goes on. In 1 of 149 summaries, the cut ended on a heading.
+
+| Arm | Summaries | Answers right | What to do | What to do, first 100 words | Faults in each summary | Unsupported claims in each summary | Words | Thinking tokens for each summary |
+|---|---|---|---|---|---|---|---|---|
+| Template | 7 | 56% | 38% | 19% | 8.0 | 1.7 | 57 | - |
+| Opus, no skill | 21 | 94% | 90% | 71% | 2.0 | 2.5 | 309 | 711 |
+| Opus, skill | 21 | 94% | 92% | 78% | 1.4 | 1.0 | 384 | 7,420 |
+| Inkling, no skill | 42 | 90% | 84% | 20% | 4.5 | 1.3 | 201 | 2,100 |
+| Inkling, skill | 42 | 90% | 90% | 46% | 2.4 | 1.6 | 321 | 71,380 |
+
+- **No failures:** none of the 293 calls to Inkling failed or came back empty, and each call stopped by itself. 207 of the calls ran for more than 60 seconds.
+- In the pilot of 2026-12-02, 4 of 8 tries with older drafts came back empty. That pilot went through a proxy that ended each request after 60 seconds. This test used a direct connection. The result agrees with the proxy as the cause, but it does not prove it.
+- **Where Inkling put the requests:** with no skill, Inkling wrote a report. It gave a title with identifiers, then the status and the cause, and the requests at the end. Its first request, or its first line that said that no one had to act, started at about word 141, as a median.
+- Such a line started in the first 100 words in 8 of 42 summaries. A request that names an actor did so in 4 of 42.
+- The readers of the first 100 words did not misread. The request was not in the part that they read.
+- Opus with no skill put the main point in the first line in 13 of 21 summaries. That line held a request with its actor, or a statement that no one has to act.
+- **With the skill**, Inkling put the main request in the first 100 words in 25 of 42 summaries. With no skill, it did that in 3 of 42.
+- With the skill, Inkling seldom put the lines for the other groups in the first 100 words. The readers of those groups mostly inferred from the main request that the request was not for them.
+- On what to do in the first 100 words, Inkling went from 20% to 46%. The gain came from 5 of the 7 cases. In 1 case the score fell, and in 1 case every writer scored 0. With 7 cases, a test over the cases cannot show that the gain is more than chance (sign test, p = 0.22).
+- On what to do in the full text, the gain of Inkling comes from the 4 questions whose keys changed in issue 16. On the other questions, the skill made no difference.
+- **Faults:** with the skill, Inkling had 2.1 fewer faults in each summary, and fewer in each of the 7 cases (p = 0.016, the lowest p that 7 cases can give). But the skill was tuned to avoid these faults, such as a request with no actor. An abbreviation with no explanation stayed in each of the 84 summaries of Inkling.
+- **Unsupported claims:** the skill did not clearly change the count for Inkling. For Opus, the count fell in 6 of 7 cases (sign test, p = 0.13, with no correction for the number of tests).
+- A second reading checked all 123 unsupported claims in the summaries of Inkling on the first server. The notes support about 3 in 10 of them.
+- The judge also missed some unsupported claims, in both arms of Inkling. So the true counts are not known.
+- **New faults with the skill:**
+  - The judge found 10 of 42 summaries of Inkling with the skill less sure of the cause than their notes. None of the 100 summaries of the other writer arms was. The skill's own examples, such as "The cause is a guess", may cause this. 6 of the 10 hedges were already in the first draft.
+  - After the review, Inkling often added statements that its notes do not give, mostly "it is not known whether…". The prompt for the revision told it not to.
+  - By a narrow count, these statements rose in 18 of 42 tries from the first draft to the draft after the review. They fell in 3. That span also holds the revision after the check, so this count cannot separate the review from the check.
+  - Opus declined such items of the review. Its count stayed the same in 20 of 21 tries.
+  - 7 of the 10 explanations of names that the judge found unsupported were of the term from the example in `SKILL.md`.
+- **Cost:** with the skill, Inkling used about 34 times as many thinking tokens for each summary. It took about 27 times as long: about 10 minutes against 21 seconds. The review call thought the most. One review used 47,004 of the 48,000 tokens.
+- **The two servers:** the second server wrote 16 summaries. On these, the two servers thought about as much and wrote about as many words.
+- On what to do in the first 100 words, the two servers differed by 10 to 17 points, in opposite directions in the two arms. 16 summaries of 3 cases can show only a large gap.
+- **A fault of the bench:** in 5 of 51 summaries of Inkling with no skill, the writer closed its text with a wrong marker. So the bench kept the writer's note, 59 to 94 words, at the end of the summary. The note did not reach the first 100 words, but the opening marker stayed as the first line of the summary.
+
+### Ticket rewrites
+
+- **Texts:** the 10 texts of the section "Rewrites of tickets and issues", and the 4 tickets of the pilot of 2026-12-02. Each writer rewrote each text 3 times with the skill and 3 times with no skill.
+- The 10 texts tuned the eighth draft, which led to the present skill. So the arms with the skill may do better on these texts than on new texts.
+- **Method:** as in "Rewrites of tickets and issues". When the check found something, the writer with the skill saw its output once, and revised. The check found nothing in 6 tries of Opus and 3 tries of Inkling. No fresh reader read the rewrites.
+- **Judge:** Opus judged each rewrite.
+- **Audit:** two more Opus agents read each rewrite that the judge marked as changed. They also read 8 rewrites of each arm that the judge marked as the same. The agents did not know the writer or the arm.
+- One agent checked claim by claim. The other agent asked whether a reader would act or believe differently.
+- In the column "Changed a claim, audit", a rewrite counts as changed when both agents found a real change. For the rewrites that the judge marked as the same, the column adds an estimate. The estimate is their number times the share of the sample of 8 that both agents found changed.
+
+| Writer | Arm | Rewrites | Came back empty | Changed a claim, judge | Changed a claim, audit | Length against the source | Thinking tokens for each rewrite |
+|---|---|---|---|---|---|---|---|
+| Opus | No skill | 42 | 0 | 18 | 9 | 1.56 | 585 |
+| Opus | Skill | 42 | 0 | 3 | 3 | 1.25 | 3,587 |
+| Inkling | No skill | 42 | 0 | 30 | about 25 | 1.40 | 6,804 |
+| Inkling | Skill | 42 | 4 | 13 of 38 | 7 of 38 | 1.07 | 34,448 |
+
+- **Inkling:** with the skill, Inkling changed a claim in 7 of 38 rewrites, against about 25 of 42 with no skill. Over the texts, it changed fewer claims with the skill on 10 of the 14 texts, and more on 2 (p = 0.01).
+- **Opus:** with the skill, Opus changed a claim in 3 of 42 rewrites, against 9 of 42 with no skill. Over the texts, it changed fewer claims with the skill on 6 of the 14 texts, and more on 2. This gap can come from chance (p = 0.19).
+- **The judge:** for Opus with no skill, the judge found twice as many rewrites with a change as the audit confirmed. Most of the changes that the audit did not confirm were content that the judge called added. Both agents found only 5 of the 17 changes of that kind real.
+- The agent that checked claim by claim found more changes than the other agent. It found 13, 3, about 33 and about 14 rewrites with a change, in the order of the table. With each writer, it also found fewer rewrites with a change with the skill.
+- **Empty replies:** 4 of the 42 rewrites of Inkling with the skill came back empty. In each of them, the revision after the check thought until it reached the limit of 48,000 tokens. The revision reached the limit on each of the 3 attempts that the bench made for that call.
+- The 4 empty rewrites are of 3 texts. Each of the 3 texts has more than 600 words, and only 4 of the 14 texts have that many. With the skill, the thinking of Inkling grows with the length of the text, and the revision thinks the most.
+- So the proxy is not the only cause of an empty reply. With a long text, the revision of the small model can think until the limit, and give no text.
+- **Cost:** with the skill, Inkling used about 5 times as many thinking tokens for each rewrite. With the 4 empty tries, it used about 6 times as many. With the attempts that the bench made again after a call reached the limit, it used about 8 times as many.
+- In 3 rewrites of Inkling with no skill, the writer closed its text with a wrong marker. So the writer's note stayed at the end of the text.
 
 ## Bugs found in the check
 
