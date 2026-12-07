@@ -13,7 +13,9 @@ The skill is for writing or rewriting text that a person will read without your 
 
 The skill was tuned on tickets and issues that agents wrote, and later on invented chat summaries. A model rewrote each ticket with a draft of the skill, and a judge compared each rewrite with its source.
 
-A rewrite changed a claim when a reader who did not see the session would act or believe differently. A change in how sure the reader is also counts. In 10 rewrites, 1 changed a claim.
+A rewrite changed a claim when a reader who did not see the session would act or believe differently. A change in how sure the reader is also counts. With each of two drafts from 2026-12-04, 1 of 10 rewrites changed a claim.
+
+No writer without the skill rewrote those 10 texts. This test does not compare the skill with no skill.
 
 In the tests on chat summaries, the later drafts of the skill gave summaries with fewer writing faults and fewer unsupported claims. Reader models answered 2 to 3 points fewer questions right with the skill. These tests are too small to show whether that gap is real. `results/writing-plain-english.md` records each test and its limits.
 
