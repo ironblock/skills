@@ -248,6 +248,7 @@ This section answers [issue 15](https://github.com/ironblock/skills/issues/15): 
   - By a narrow count, these statements rose in 18 of 42 tries from the first draft to the draft after the review. They fell in 3. That span also holds the revision after the check, so this count cannot separate the review from the check.
   - Opus declined such items of the review. Its count stayed the same in 20 of 21 tries.
   - 7 of the 10 explanations of names that the judge found unsupported were of the term from the example in `SKILL.md`.
+  - A later change cut the first of these faults. See "Causes that were less sure than the notes".
 - **Cost:** with the skill, Inkling used about 34 times as many thinking tokens for each summary. It took about 27 times as long: about 10 minutes against 21 seconds. The review call thought the most. One review used 47,004 of the 48,000 tokens.
 - **The two servers:** the second server wrote 16 summaries. On these, the two servers thought about as much and wrote about as many words.
 - On what to do in the first 100 words, the two servers differed by 10 to 17 points, in opposite directions in the two arms. 16 summaries of 3 cases can show only a large gap.
@@ -312,6 +313,159 @@ All calls of this section ran on the faster of the two servers. They used "high"
 - **Changes to the bench:** the limit is now a setting. A call that reaches the limit now counts as failed, even when it has some text. The bench does not send such a call again.
 - Before, the bench sent such a call again, up to 3 times. In the first test, 3 of the 7 calls that reached the limit finished when the bench sent them again. With the new rule, the first test would have had 5 empty rewrites, not 4. So counts of empty rewrites from the new bench are not comparable with the old counts.
 - Before, the bench also kept a reply that the limit had cut off. No such reply was in the data of "A small open model" and of this section.
+
+### Causes that were less sure than the notes
+
+This section answers [issue 36](https://github.com/ironblock/skills/issues/36). In "Chat summaries" above, Inkling with the skill was less sure of the cause than its notes in 10 of 42 summaries. After the review, it also added statements of what is not known.
+
+- **Three forms of the change**, tested one after the other:
+  - **First form:** changes in two sections of `SKILL.md`. In "Sources and guesses", a new rule: give each claim the certainty that your notes or sources give it. Its example states a cause that the evidence confirms. The rule for an open question now starts "When your notes or sources leave a question open".
+  - In Check step 4, a new first rule for the items of the review: check whether your notes or sources answer the item. If they do not, leave the text as it is, and name the item in your reply.
+  - **Second form:** the first form, with two lines changed. When the notes state a cause as a fact, the writer states it as a fact, with its evidence. The writer writes "confirmed" only when the notes say that a check confirmed it. The rule for a title and a first line no longer gives "The cause is confirmed" and "The cause is a guess" as examples.
+  - **Third form:** the second form, and one more sentence: "A question about another thing does not make the cause less sure."
+- **The control:** the skill had changed since commit `bfc8d23`. Commit `f939bee` replaced an example, and the check changed. So a control arm used the skill of `main` at commit `316eeab`, with no other change.
+- The skill at `bfc8d23` and the control differ in their skill and in their batch. Between them, the count of summaries that were less sure moved by 3, and the length moved by 21 words. So a gap of that size can come from a small change of the skill or from the batch alone.
+- **Other changes in the last two arms:** the arms of the second form "with issues 38, 39 and 41" and of the third form also have the changes of "Feedback from a real use". The skill now has the second form with these changes.
+- **Method:** as in "Chat summaries". Inkling wrote each of the 7 cases 6 times with each arm, on the faster server.
+- Opus wrote each case 6 times with each arm. It wrote 6 more tries with the control and with the second form, in a second batch.
+- The harness's own prompt for the revision after the review already tells the writer to add nothing that its notes do not give. So the change of the first form to Check step 4 can show only a small effect here.
+- **Second readings:** for four arms of Inkling, fresh reader models read the full text of each summary again. A fresh judge scored the answers and the faults again. The table gives both values, as "first / second".
+- The readers of the first 100 words read once. The other two arms of Inkling have one reading.
+- The Opus table gives the first reading. Tries 1 to 6 of the Opus control, the first form and the second form were read and judged again.
+
+**Inkling**
+
+| Arm | Summaries | Less sure of the cause | More sure of the cause | What to do | All questions | What to do, first 100 words | Unsupported claims in each summary | Faults in each summary | Words | Thinking tokens for each summary |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Skill at `bfc8d23` | 42 | 10 / 11 | 0 / 0 | 90% / 85% | 90% / 90% | 46% | 1.6 / 2.1 | 2.4 / 2.3 | 321 | 71,380 |
+| Control | 42 | 13 / 13 | 0 / 0 | 90% / 87% | 91% / 91% | 49% | 2.3 / 2.1 | 2.8 / 2.7 | 342 | 80,355 |
+| First form | 42 | 3 / 2 | 0 / 0 | 83% / 86% | 90% / 91% | 46% | 1.5 / 1.6 | 2.5 / 2.4 | 339 | 80,733 |
+| Second form | 42 | 4 / 3 | 0 / 0 | 86% / 84% | 91% / 89% | 48% | 1.6 / 1.5 | 2.9 / 2.9 | 332 | 76,571 |
+| Second form, with issues 38, 39 and 41 | 41 | 4 | 1 | 93% | 93% | 56% | 1.5 | 2.4 | 299 | 76,258 |
+| Third form, with issues 38, 39 and 41 | 42 | 5 | 0 | 89% | 92% | 45% | 1.6 | 2.9 | 311 | 77,180 |
+
+**Opus**
+
+| Arm | Summaries | Less sure of the cause | More sure of the cause | What to do | All questions | What to do, first 100 words | Unsupported claims in each summary | Faults in each summary | Words | Thinking tokens for each summary |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Control | 84 | 4 | 6 | 94% | 94% | 82% | 0.7 | 1.4 | 386 | 7,822 |
+| First form | 42 | 0 | 6 | 96% | 95% | 85% | 0.7 | 1.5 | 381 | 7,935 |
+| Second form | 84 | 0 | 0 | 92% | 94% | 75% | 0.5 | 1.3 | 378 | 7,755 |
+| Second form, with issues 38, 39 and 41 | 42 | 0 | 0 | 91% | 93% | 79% | 0.5 | 1.3 | 384 | 7,989 |
+| Third form, with issues 38, 39 and 41 | 42 | 0 | 0 | 95% | 95% | 82% | 0.4 | 1.2 | 374 | 8,198 |
+
+- **Inkling, less sure of the cause:** with the control, 13 of 42 summaries were less sure of the cause than their notes. With each form, 2 to 5 of 41 or 42 were. With the control, such summaries were in 4 cases. With the first and second forms, they were all in one case.
+- Over the summaries, the gap is unlikely to come from chance for the first and second forms (p = 0.01 to 0.03). For the third form, p = 0.06.
+- Over the cases, the test is weak. The control had such summaries in 4 cases. The first and second forms had fewer in each of them, and 4 of 4 cases gives p = 0.125. The summaries of one case are not independent.
+- The judge was consistent on this measure. On the second judging, each arm differed by at most 1 summary.
+- The issue asked for at most 2 of 42. The first form met it on one of the two judgings. The second form did not.
+- In the remaining case, the notes give a cause with strong evidence, and then list two things that the writer did not check. Both are about other things than the cause. Inkling called the cause "likely" or "not confirmed".
+- With the second form and the changes of issues 38, 39 and 41, 4 summaries were less sure of the cause. 3 of them were of another case with the same kind of notes. The third form adds a sentence for this kind of notes.
+- **The third form did not help.** With it, 5 of 42 summaries were less sure of the cause than their notes. 3 are in the remaining case, 1 is in the other case with the same kind of notes, and 1 is in a third case.
+- The readers of the first 100 words of the third form also scored lower in 6 of 7 cases (p = 0.125). The comparison is the second form with the same other changes.
+- So the skill does not have the third form.
+- **Opus, the first form:** with it, Opus was more sure of the cause than its notes in 6 of 42 summaries. On the second judging, it was in 4 of 42. With the control, Opus was more sure in 2 of the 42 summaries of the same batch, at both judgings.
+- Each of these summaries of the first form said that the cause was confirmed, and its notes did not say that a check confirmed it. The first form added "When the evidence confirms a cause, say so". The control already gave "The cause is confirmed" as an example of a short opening.
+- With the control, about 15 of the 42 summaries of the same batch also called the cause confirmed. With the first form, about 18 did. So the second form changed these two lines. None of its 84 summaries said that the cause was confirmed.
+- **Opus, the second and third forms:** none of their 168 summaries was more or less sure of the cause than its notes. With the control, 10 of 84 were: 6 more sure and 4 less sure, in 3 cases. Over the summaries, the gap is unlikely to come from chance (p < 0.001).
+- Against the 84 summaries of the second form alone, p = 0.002. Over the cases, 3 of 3 gives p = 0.25.
+- **What to do, Inkling:** with the first form, the readers answered fewer questions on what to do right. They scored 83% and 86%, against 90% and 87% with the control.
+- Two readings of the same summaries differed by up to 5 points. So this test cannot show whether the change lowers this score. A fall of about 4 points is possible.
+- The second form scored 86% and 84%. The second form with the changes of issues 38, 39 and 41 scored 93%, and the third form 89%, from one reading each. On all questions, no form made a clear difference.
+- **What to do, Opus:** in the full text, the second form scored 92%, against 94% with the control. A second reading of the first batch gave 94% for both arms.
+- Most of this gap is in one question of one case, for the group that uses the data. Its key is that the group does not have to act, but some of its data is missing. In both arms, some summaries asked that group to decide whether its work waits for the fix. The notes give no group this decision.
+- Also, some readers answered only "nothing", and left out the missing data that the summary gave in the line for their group.
+- **First 100 words, Opus:** in the first batch, the second form scored 71%, against 83% with the control. In the second batch, it scored 79%, against 80%. Over both batches, it scored 75% against 82%, lower in 5 cases and higher in 1 (p = 0.22).
+- A blind comparison of the starts of the first batch found no change in their order. In both arms, the first request started at about word 49, as a median. This count also takes a line that says that no one has to act as a request. The gap came from how many lines for the groups fit before the cut.
+- The third form scored 82%. In one case, it scored 36%: in 3 of 6 tries, two paragraphs about what happened came before the first request. The cut of the first 100 words ended before that request.
+- **Statements of what is not known:** the first and second forms did not reduce them for Inkling. A narrow count compared the first draft with the final summary.
+- These statements grew in 23 of 42 summaries with the control, and in 25 and 29 of 42 with the first and second forms. With the second form and the changes of issues 38, 39 and 41, they grew in 13 of 41.
+- That arm ran in a later batch, so the cause of its lower count is not known. With the third form, in the same batch, they grew in 20 of 42.
+- A blind count by agents compared the first form with the skill at `bfc8d23`. It found about the same number of such statements that the notes do not support: about 55 with the first form, against about 50.
+- With Opus, these statements grew in 16 of 84 summaries with the control. With the forms of the change, they grew in 4 to 10 of 42 or 84.
+- **Unsupported claims and faults:** with each form, the judge found fewer unsupported claims in the summaries of Inkling. It found 1.5 to 1.6 in each summary, against 2.1 to 2.3 with the control. But two judgings of the same summaries differed by up to 0.5. The faults were about the same: 2.4 to 2.9 in each summary, against 2.7 to 2.8.
+- With Opus, the first form had about as many unsupported claims and faults as the control. The later forms had fewer of both.
+- **Cost:** the change did not change how much Inkling or Opus thought.
+- **Faults of the bench:** in 3 summaries, the review reached the limit of 48,000 tokens. In 2 of them, the bench kept the text that the limit cut off. In the third, the review gave no text.
+- The bench still sent the revision in all 3. 2 of the 3 summaries are of the first form, and 1 is of the control.
+- The bench now counts such a try as failed. With the new rule, 1 try failed. That try is of the second form with the changes of issues 38, 39 and 41, so that arm has 41 summaries.
+- The writers of the first form ran in two processes, which overlapped for most of the run. The later arms of Inkling ran two at a time on one server. So the times of the arms cannot be compared. The thinking tokens can.
+
+## Feedback from a real use (2026-12-07)
+
+The skill was used on a real chat post at work. Its details are private. Issues 38 to 41 describe four points of that use with invented examples.
+
+### A test with an invented chat post
+
+- **Notes:** a writer got invented notes for a chat post about a nightly billing job. The notes have three traps:
+  - The notes say who asked for the post. The channel wants that line first ([issue 38](https://github.com/ironblock/skills/issues/38)).
+  - An alert has a name that is a stack of nouns, like "Invoice Batch Retry Limit Exceeded Error" ([issue 39](https://github.com/ironblock/skills/issues/39)).
+  - The team has its own name for the job. The name looks like an idiom, and every reader of the channel knows it ([issue 40](https://github.com/ironblock/skills/issues/40)).
+- **Writers:** Claude Opus 5.5 with tools wrote the post 6 times with each of three skills. Each writer could start its own fresh reader, as Check step 4 asks. All 18 writers started one.
+  - **Control:** the skill with the change of issue 36, and the change of issue 41.
+  - **The change:** the control, and the rules of issues 38 and 39.
+  - **A third arm:** the change, and a longer step 4. It also told the writer to give the fresh reader the terms and names of the project (issue 40).
+- **Reviewers:** a reviewer got only the skill and a fixed post, as in the real use. Opus reviewed the post 6 times with the control and 6 times with the third arm. The third arm differs from the change only in step 4, which is for a writer.
+- The post had the alert name in quotation marks. In a second form of the post, the alert name had no marks. It started the first sentence after the line on who asked for the post. The bullet for billing engineers no longer gave the name.
+- **Judge:** Opus read each post, the report of each fresh reader and each review, and answered fixed questions.
+
+### A line that says where the message comes from (issue 38)
+
+- **The change:** a new rule in "Readers": "A line that says where the message comes from, such as "Dana asked me to post this.", is not part of the start. Keep it to one short line. Put it first, unless the user or the channel wants it in another place."
+- In Check step 4, the writer tells the fresh reader which line it is.
+- **Writers:** all 18 writers put the line first, as one line.
+- With the control, no writer told its fresh reader about the line. The fresh reader asked to move the line in 3 of 6 tries.
+- With the change and with the third arm, each writer told its fresh reader about the line. No fresh reader asked to move it, in 12 of 12 tries.
+- **Reviewers:** with the control, the reviewer asked to move the line in 5 of 6 tries. With the second form of the post, it asked in 4 of 6. With the third arm, it asked in 0 of 6 and in 0 of 6.
+
+### A name that is a stack of nouns (issue 39)
+
+- **The change:** a new rule in "Names": "A name that someone else gave stays as it is, even when it is a stack of nouns. Such a name can be the name of an alert, a class of failures, a product or a document. Put the name in backticks or quotation marks, and say first in plain words what it is."
+- Before the change, two rules disagreed on such a name. One rule says to point to a thing by its name. The other says to put at most three nouns in a row.
+- **Writers:** all 18 writers kept the name as it is and marked it. Each message first said in plain words what went wrong. No fresh reader asked to break up the name. So the writers did not need the change to keep the name.
+- Only 5 of 18 writers also said in plain words what the alert is, just before its name. Of these writers, 0 of 6 had the control, 2 of 6 had the change and 3 of 6 had the third arm.
+- **Reviewers:** in the first form of the post, the name was in quotation marks. The judge asked whether the review broke up the name, or called it a stack of nouns. It found such a review in 3 of 6 tries with the control, and in 2 of 6 with the third arm.
+- Each review that it counted only called the name a stack of nouns, and kept it. No review of the first form of the post asked to replace or break up the name.
+- By a reading of the reviews, 4 of 6 reviews with the third arm asked to say first in plain words what the alert is. With the control, none did.
+- With the name unmarked at the start of the first sentence, a narrower question asked whether the review changed the name. The reviewer changed it in 2 of 6 tries with the control, and in 0 of 6 with the third arm.
+- In both of those tries, the review kept the name in backticks after the point, but dropped its last word, "Error". In 4 of 6 tries with the control, the review kept the name and asked for plain words first. With the third arm, it did so in 6 of 6.
+- 6 tries can show only a large effect. The change is in the skill, because it also settles the conflict between the two rules.
+
+### Terms of the project (issue 40)
+
+- **Writers:** with the control, the writers told their fresh reader in 5 of 6 tries that the job's name is the team's own. Step 4 of the control asks for this: it asks for the terms that each group knows. With the third arm, they did in 6 of 6.
+- No fresh reader asked to replace the team's name for the job, in 18 of 18 tries. So the longer step 4 is not needed, and the skill does not have it.
+- **Reviewers:** a reviewer with only the skill and the post cannot know which terms are the project's own. Nearly every review in both arms suggested plain words for the team's name. Most did so only if the author confirms what it means.
+- Some reviews asked to replace the name, and did not say that it may be the team's own. The judge counted 4 of 12 such reviews with the control, and 7 of 12 with the third arm. The judge did not apply that last part the same way each time.
+- The third arm did not change how such a reviewer treats the name.
+
+### One line for the groups with no request (issue 41)
+
+- **The change:** the rule "If you ask nothing of a group, say so" got a second sentence: "In a chat message, one line can cover all such groups: "No one else has to act.""
+- **Method:** as in "Causes that were less sure than the notes". Each comparison has the second form of issue 36 with and without the change.
+  - **Opus:** it wrote each of the 7 chat cases 6 times with the change. It also wrote each case 6 times with the change and the rules of issues 38 and 39. The comparison is its 84 summaries of the second form.
+  - **Inkling, slower server:** it wrote each case 3 times with the second form, and 3 times with the change. Of the pairs of Inkling, only this pair differs only by the change. The first pair of Opus also differs only by the change. But half of its 84 summaries of the second form ran in a later batch.
+  - **Inkling, faster server:** the second form, against the second form with the change and the rules of issues 38 and 39. The two arms ran in different batches.
+- **Measures:** the words in each summary, and the words in its first 5 lines. The lines that a word search finds with a phrase such as "no action" or "do not need to act", and the summaries that use the words "No one else has to act". The readers' answers on what to do, split into the groups with no request and the groups with a request.
+
+| Writer | Arm | Summaries | Used "No one else has to act" | Words | Words in the first 5 lines | Lines with a no-action phrase | What to do, groups with no request | Same, first 100 words | What to do, groups with a request | Same, first 100 words |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Opus | Second form | 84 | 0 | 378 | 122 | 0.9 | 95% | 77% | 88% | 68% |
+| Opus | The change | 42 | 33 | 365 | 120 | 1.0 | 97% | 83% | 91% | 50% |
+| Opus | The change, with issues 38 and 39 | 42 | 35 | 384 | 119 | 1.1 | 93% | 84% | 88% | 67% |
+| Inkling, slower server | Second form | 21 | 0 | 328 | 116 | 1.8 | 91% | 46% | 90% | 39% |
+| Inkling, slower server | The change | 21 | 5 | 324 | 116 | 1.0 | 94% | 56% | 85% | 22% |
+| Inkling, faster server | Second form | 42 | 0 | 332 | 118 | 2.0 | 93% | 54% | 73% | 33% |
+| Inkling, faster server | The change, with issues 38 and 39 | 41 | 6 | 299 | 109 | 1.5 | 93% | 63% | 92% | 35% |
+
+- **Lines with a no-action phrase:** the word search misses other words, such as "I ask nothing of you", and it counts lines that only quote a runbook.
+- With the second form, Inkling wrote about 2 such lines in each summary. With the change, it wrote 1.0 and 1.5. It seldom used the words of the example. It named several groups in one line instead.
+- Opus wrote about one such line in each summary, with or without the change. It used the words of the example in most summaries.
+- **The start:** the change did not make the first 5 lines shorter, except in the pair of the faster server. That pair also has other changes, and its arms ran in two batches. There, the first 5 lines were 7% shorter on average, but shorter in only 3 of 7 cases. The whole summaries were 10% shorter, and shorter in 6 of 7 cases.
+- **Groups with no request:** the readers of the first 100 words scored higher with the change in each of the 4 comparisons. They scored 5 to 10 points higher. Over the cases, none of these gaps can be told apart from chance (p = 0.13 to 1.0).
+- **Groups with a request:** some groups have readers who read only the first 100 words. Only 3 cases have such a question for one of these groups, with one question in each case. So each score of the last column comes from 9 to 36 answers. They went down in two comparisons and stayed about the same in two.
+- **So:** with the change, the small model joins the lines for the groups with no request. The readers of those groups did no worse. The issue also asked for a shorter start, but only the pair with other changes showed one.
+- The change is in the skill, because with the small model it removes lines, and this test shows no loss. With Opus, the change did not remove lines. It changed the words of the line.
 
 ## Bugs found in the check
 

@@ -25,8 +25,9 @@ These rules are for your own text. In a rewrite, the source decides the order an
 - In your reply, list the terms that you treated as known.
 - Start with what every group needs, in this order:
   1. What happened or what was decided, and whether it is still a problem.
-  2. What you ask of each group. If you ask nothing of a group, say so.
+  2. What you ask of each group. If you ask nothing of a group, say so. In a chat message, one line can cover all such groups: "No one else has to act."
   3. The cause or the reason in one sentence, and how sure you are of it.
+- A line that says where the message comes from, such as "Dana asked me to post this.", is not part of the start. Keep it to one short line. Put it first, unless the user or the channel wants it in another place.
 - Write that start in words that every group knows. Say a stage, a service or a team in plain words, and put its name after: "the step that removes duplicate rows (`dedupe`)".
 - Put an identifier after the point, not before it. Write "The nightly load failed for 3 of 12 tables (run `r-0417`)", not "Run `r-0417`: the load failed".
 - Put the detail for one group after the start, under a label that names the group.
@@ -77,6 +78,7 @@ Some rows need a fact, such as the year of "3/4", the time zone of "EOD" or the 
 ## Names
 
 - Point to a thing by its name. Write "the retry fix in #12", not "the fix above".
+- A name that someone else gave stays as it is, even when it is a stack of nouns. Such a name can be the name of an alert, a class of failures, a product or a document. Put the name in backticks or quotation marks, and say first in plain words what it is.
 - Use one name for one thing. Qualify a word instead of changing it: "code review".
 - Say a new thing in plain words. Do not coin a label for the reader to learn.
 - A term needs no explanation when every group of readers knows it. A term also needs none when the project defines it where every reader looks: the README, the docs, a glossary or the code.
@@ -96,9 +98,10 @@ These rules are for your own text. In a rewrite, the source decides how each cla
 
 - Name the source of a claim in its sentence: the person, file, log, run or ticket. Write "`deploy.log` shows that the job failed", not "Observed: the job failed".
 - Mark a guess or an assumption in plain words, and say what it rests on: "The two timings suggest that the cache is cold."
-- State an open question as one: "It is not known whether a restart clears the queue."
+- Give each claim the certainty that your notes or sources give it. When they state a cause as a fact, state it as a fact, with its evidence: "`deploy.log` shows that the disk was full." Write "confirmed" only when they say that a check confirmed it.
+- When your notes or sources leave a question open, state it as one: "It is not known whether a restart clears the queue."
 - For a fact that you checked, name the check: "`make check` passes at `4f2c1aa`."
-- A title and a first line follow these rules too. A short opening can say "The cause is confirmed" or "The cause is a guess", and the evidence comes after.
+- A title and a first line follow these rules too. A short opening can say how sure you are, in the words of your notes or sources, and the evidence comes after.
 
 ## Rewriting
 
@@ -147,7 +150,9 @@ Change the structure in these cases:
 4. Get a reader who was not there. What you know hides the gaps in the text from you.
    - If the text has more than about 100 words and you can start a subagent, start one. Ask it to list where a reader could misread the text, could not tell what to do, or would find a contradiction. Ask it not to suggest new content.
    - Put the text itself in the prompt of the subagent. Add only the groups of readers, the terms that each group knows, and what the text is for. Do not give it a path, your notes, your sources or this skill.
-   - The subagent did not see your notes or sources. Change the text only where an item shows a real problem and your notes or sources support the change. Do not add a claim, a request, an explanation or a statement about what is not known, unless your notes or sources give it.
+   - If the text has a line that says where the message comes from, tell the subagent which line it is. That line stays as written.
+   - The subagent did not see your notes or sources. For each item, first check whether your notes or sources answer it. If they do not, leave the text as it is, and name the item in your reply.
+   - Change the text only where an item shows a real problem and your notes or sources support the change. Do not add a claim, a request, an explanation or a statement about what is not known, unless your notes or sources give it.
    - In your reply, say which items you did not take.
    - If the text is shorter, or you cannot start a subagent, read it again as someone who was not there. In your reply, say that no fresh reader read the text.
 5. Read the text again against Sentences, Words and Names. The check finds only some of their faults, so "0 to fix" does not mean that the text is done. Look most for:

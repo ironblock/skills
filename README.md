@@ -35,6 +35,12 @@ On texts of more than 600 words, the small model sometimes thought until it reac
 
 In the chat summaries, the skill gave the small model fewer faults. Its readers of the first 100 words also answered more questions on what to do right: 46% against 20%. But with the skill, it was less sure of some causes than its notes were, and it took about 27 times as long.
 
+A change on 2026-12-07 tells the writer to give each claim the certainty that its notes give it ([issue 36](https://github.com/ironblock/skills/issues/36)). Before the change, the small model was less sure of the cause than its notes in 13 of 42 summaries. With the change, it was in 4 of 41. With Opus, 10 of 84 summaries were more or less sure than their notes before the change, and 0 of 126 with it.
+
+Feedback from a real use at work added three rules. A line that says where a message comes from goes first, as one short line, unless the user or the channel wants it elsewhere. A name that someone else gave stays as it is. In a chat message, one line can cover all groups that do not have to act.
+
+A test used an invented chat post with such a line. A reviewer with the skill before this rule asked to move that line in 9 of 12 tries. With the rule, it asked in 0 of 12. In that test, the skill with the rule also had a longer step 4.
+
 No test has measured readers of English as a second language. These tests are too small to show whether these gaps are real. `results/writing-plain-english.md` records each test and its limits.
 
 To use it, copy the folder `skills/writing-plain-english` into the skills folder of your harness. Copy only that folder: the tests and the documentation stay here.
