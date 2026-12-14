@@ -2,11 +2,43 @@
 
 Agent skills, each in its own folder under `skills/`, with a `SKILL.md` that agent harnesses can load.
 
+## Install
+
+This repository is a marketplace of Claude plugins, with the name `ironblock`. Each skill is a plugin with the same name as the skill.
+
+In Claude Code, in a terminal or in the Code tab of the Claude app, run this command:
+
+```text
+/plugin install writing-plain-english --marketplace ironblock/skills
+```
+
+From a shell, run these commands:
+
+```bash
+claude plugin marketplace add ironblock/skills
+claude plugin install writing-plain-english@ironblock
+```
+
+In the Claude app or on claude.ai, open Customize, and then Plugins. Choose Add, then Add marketplace, and enter `ironblock/skills`. Then install `writing-plain-english` from that marketplace.
+
+A plugin gets only the folder of its skill. The tests and the documentation stay here. As a plugin, the skill has the name `writing-plain-english:writing-plain-english`.
+
+To get a new version in Claude Code, run these commands, and then start Claude Code again:
+
+```bash
+claude plugin marketplace update ironblock
+claude plugin update writing-plain-english@ironblock
+```
+
+For other harnesses, copy the folder `skills/writing-plain-english` into the skills folder of the harness. Copy only that folder. In Claude Code, that folder in `~/.claude/skills` loads as the plugin `writing-plain-english@skills-dir`.
+
+A pull request that changes a skill must raise the `version` in the `.claude-plugin/plugin.json` of the skill. Users get a change only with a new version. Without one, the tests in `tests/plugin/` fail.
+
 ## writing-plain-english
 
 The skill is for writing or rewriting text that a person will read without your session. Such text can be a ticket, a pull request description, a review comment, a chat message, a summary, a usage guide or a report. Its readers include people who read English as a second language, and mixed groups such as specialists and managers. In a rewrite, the skill asks the writer to keep the claims of the source.
 
-- `skills/writing-plain-english/` is the skill: `SKILL.md`, its reference file, and `check.py`, the check that it runs. The check needs Python 3.10 or later and the package `markdown-it-py`. With `uv` on the machine, `uv` gets the package.
+- `skills/writing-plain-english/` is the skill: `SKILL.md`, its reference file, and `check.py`, the check that it runs. Its `.claude-plugin/plugin.json` makes it a plugin. The check needs Python 3.10 or later and the package `markdown-it-py`. With `uv` on the machine, `uv` gets the package.
 - `docs/writing-plain-english.md` describes the check and what it does not cover.
 - `tests/writing-plain-english/` holds the tests of the check.
 - `results/writing-plain-english.md` records the tests of the skill.
@@ -43,6 +75,6 @@ A test used an invented chat post with such a line. A reviewer with the skill be
 
 No test has measured readers of English as a second language. These tests are too small to show whether these gaps are real. `results/writing-plain-english.md` records each test and its limits.
 
-To use it, copy the folder `skills/writing-plain-english` into the skills folder of your harness. Copy only that folder: the tests and the documentation stay here.
+To use it, see [Install](#install).
 
 Nothing here comes from any organization's private work.
