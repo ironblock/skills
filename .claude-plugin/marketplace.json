@@ -8,8 +8,8 @@
   },
   "plugins": [
     {
-      "name": "writing-plain-english",
-      "source": "./skills/writing-plain-english",
+      "name": "plain-english",
+      "source": "./plugins/plain-english",
       "description": "Write or rewrite text for a reader who was not in your session, such as a ticket, pull request description, review comment, chat message or report. Keeps the claims of the source, and runs a check for long sentences, idioms and vague references.",
       "category": "productivity",
       "tags": [

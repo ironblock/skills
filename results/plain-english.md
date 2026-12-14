@@ -1,4 +1,4 @@
-# Test results: writing-plain-english
+# Test results: plain-english
 
 This file records the tests of the skill and of its check. The file holds no text from any test case. The cases came from the author's own projects or were invented.
 
@@ -480,7 +480,7 @@ The skill was used on a real chat post at work. Its details are private. Issues 
 - **Duplicates:** some reports describe the same bug. For example, agents in four areas each reported the same crash, and one agent fixed the four reports with one change. The data does not mark every duplicate, so this note gives no count of distinct bugs.
 - **Examples of serious bugs:** the check read part of a text as code, and gave no warning. This happened after a Slack code fence on a line with other text, and after a Jira code block inside a quote. Also, a URL at the end of a sentence took the full stop, so the check read two sentences as one.
 - **Fixes:** one agent for each area fixed the bugs of that area, and added tests. One fix can close more than one report. Of the 102 reports, the agents fixed 95, fixed 4 in part, and left 3. The tests went from 30 to 134.
-- Later fixes closed 1 of the 3 reports that were left, and 2 of the 4 parts. `docs/writing-plain-english.md` lists the 4 that are left, with other known bugs, under "Known bugs".
+- Later fixes closed 1 of the 3 reports that were left, and 2 of the 4 parts. `docs/plain-english.md` lists the 4 that are left, with other known bugs, under "Known bugs".
 - **Comparison on the bench:** the old and the new check ran on 905 texts. Of these, 901 came from the bench, and 4 are the Markdown files of this repository. Judges compared samples of each kind of change.
 - Of 106 samples, the new check was better on 92, worse on 7, and the same on 7. For each kind of change, a second judge tried to show a wrong verdict, and found none.
 - The 7 worse samples had 4 causes. 3 of the causes are now fixed, with a test for each.

@@ -1,4 +1,4 @@
-"""Tests for check.py and plainlint. Run from the root of the repository: uv run --with markdown-it-py python -m unittest discover -s tests/writing-plain-english -p test_check.py"""
+"""Tests for check.py and plainlint. Run from the root of the repository: uv run --with markdown-it-py python -m unittest discover -s tests/plain-english -p test_check.py"""
 import os
 import shutil
 import subprocess
@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "skills", "writing-plain-english")
+HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "plugins", "plain-english", "skills", "plain-english")
 sys.path.insert(0, HERE)
 try:
     from plainlint import compare, document, rules

@@ -1,12 +1,12 @@
-# writing-plain-english
+# plain-english
 
-The skill is in `skills/writing-plain-english/`:
+The skill is in `plugins/plain-english/skills/plain-english/`:
 
 - `SKILL.md` is the skill.
 - `references/steps-and-tests.md` holds the rules for steps, tests and done conditions. The skill tells the agent when to read it.
 - `check.py` is the check that the skill runs. `plainlint/` holds its code.
 
-The tests of the check are in `tests/writing-plain-english/`. The results of the tests of the skill are in `results/writing-plain-english.md`.
+The tests of the check are in `tests/plain-english/`. The results of the tests of the skill are in `results/plain-english.md`.
 
 ## The check
 
@@ -134,5 +134,5 @@ The check reads a list of up to 49 levels. In a deeper list, the check does not 
 From the root of the repository:
 
 ```
-uv run --with markdown-it-py python -m unittest discover -s tests/writing-plain-english
+uv run --with markdown-it-py python -m unittest discover -s tests/plain-english
 ```

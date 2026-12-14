@@ -1,5 +1,5 @@
 ---
-name: writing-plain-english
+name: plain-english
 description: Use when writing or rewriting text that a person will read without your session, such as a ticket, pull request description, review comment, chat message, summary, usage guide or report. Use it for readers of English as a second language or through machine translation, and for mixed readers such as specialists and managers. Also use when a draft has long sentences, semicolons, arrows used as verbs, idioms, noun stacks, a bullet for every sentence, or references like "the fix above".
 ---
 
