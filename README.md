@@ -34,10 +34,12 @@ claude plugin update plain-english@ironblock
 
 For other harnesses, copy the folder of a skill into the skills folder of the harness. For example, copy `plugins/plain-english/skills/plain-english`. Copy only that folder.
 
+The skill `plain-english` had the name `writing-plain-english` before. If you copied the folder `skills/writing-plain-english` before, delete that copy. Otherwise the harness loads the skill twice.
+
 Users get a change to a plugin only when its version goes up. A pull request does not have to change the version. To release a plugin, follow these steps:
 
 1. Raise the `version` in the `.claude-plugin/plugin.json` of the plugin, and merge that change.
-2. On `main`, run `claude plugin tag plugins/<plugin> --push`. The command checks the manifests, and pushes a tag such as `plain-english--v0.1.0`.
+2. Run `git pull` on `main`. Then run `claude plugin tag plugins/<plugin> --push`. The command checks the manifests, and pushes a tag such as `plain-english--v0.1.0`.
 
 ## plain-english
 

@@ -26,3 +26,14 @@ jobs:
           for f in README.md docs/plain-english.md results/plain-english.md plugins/plain-english/README.md plugins/plain-english/skills/plain-english/SKILL.md; do
             python -I plugins/plain-english/skills/plain-english/check.py "$f"
           done
+
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: claude plugin validate passes for the marketplace and each plugin
+        run: |
+          npx -y @anthropic-ai/claude-code plugin validate . --strict
+          for p in plugins/*/; do
+            npx -y @anthropic-ai/claude-code plugin validate "$p" --strict
+          done

@@ -1,6 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "plain-english",
+  "displayName": "Plain English",
   "version": "0.1.0",
   "description": "Write or rewrite text for a reader who was not in your session, such as a ticket, pull request description, review comment, chat message or report. Keeps the claims of the source, and runs a check for long sentences, idioms and vague references.",
   "author": {

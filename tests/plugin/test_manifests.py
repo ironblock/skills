@@ -9,9 +9,9 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MARKETPLACE = os.path.join(ROOT, ".claude-plugin", "marketplace.json")
-PLUGINS = os.path.join(ROOT, "plugins")
 SEMVER = re.compile(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?")
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+RESERVED = ("claude-", "anthropic-", "anthropics-", "cc-plugin-")   # plugin names that the validator refuses
 
 
 def load(path):
@@ -26,9 +26,9 @@ def read(path):
 
 def skill_name(path):
     """The name in the front matter of the SKILL.md at path."""
-    front = re.match(r"---\n(.*?)\n---\n", read(path), re.S)
-    name = front and re.search(r"^name:\s*(\S+)\s*$", front.group(1), re.M)
-    return name.group(1) if name else None
+    front = re.match(r"---\r?\n(.*?)\r?\n---\r?\n", read(path), re.S)
+    name = front and re.search(r"^name:[ \t]*([\"']?)([^\s\"']+)\1[ \t]*\r?$", front.group(1), re.M)
+    return name.group(2) if name else None
 
 
 def tracked(pattern):
@@ -48,7 +48,7 @@ class Marketplace(unittest.TestCase):
         self.assertTrue(self.entries)
 
     def test_each_plugin_folder_is_an_entry_of_the_marketplace(self):
-        folders = sorted(d for d in os.listdir(PLUGINS) if os.path.isdir(os.path.join(PLUGINS, d)))
+        folders = sorted({path.split("/")[1] for path in tracked("plugins/*")})
         sources = sorted(e["source"] for e in self.entries)
         self.assertEqual(sources, [f"./plugins/{d}" for d in folders])
 
@@ -58,6 +58,7 @@ class Marketplace(unittest.TestCase):
                 folder = os.path.join(ROOT, entry["source"])
                 manifest = load(os.path.join(folder, ".claude-plugin", "plugin.json"))
                 self.assertRegex(entry["name"], NAME)
+                self.assertFalse(entry["name"].startswith(RESERVED), "this prefix is reserved for Anthropic")
                 self.assertEqual(os.path.basename(os.path.normpath(folder)), entry["name"])
                 self.assertEqual(manifest["name"], entry["name"])
                 self.assertEqual(manifest.get("description"), entry.get("description"))
@@ -70,6 +71,8 @@ class Marketplace(unittest.TestCase):
                 folder = os.path.join(ROOT, entry["source"])
                 self.assertTrue(tracked(f"plugins/{entry['name']}/skills/*/SKILL.md"))
                 self.assertEqual(read(os.path.join(folder, "LICENSE")), read(os.path.join(ROOT, "LICENSE")))
+                # claude.ai and Cowork refuse to install a plugin with a bin/ folder at its root
+                self.assertFalse(os.path.exists(os.path.join(folder, "bin")))
 
 
 class Skills(unittest.TestCase):
