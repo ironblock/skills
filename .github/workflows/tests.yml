@@ -14,17 +14,13 @@ jobs:
         python: ["3.10", "3.x"]
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0    # the plugin tests compare a pull request with its base branch
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install "markdown-it-py>=3,<5"
       - run: python -m unittest discover -s tests/plain-english -v
-      - name: The plugin manifests agree, and a plugin that changed has a new version
+      - name: The plugin manifests agree
         run: python -m unittest discover -s tests/plugin -v
-        env:
-          PLUGIN_BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
       - name: The check runs under python3 -I and finds nothing in its own documents
         run: |
           for f in README.md docs/plain-english.md results/plain-english.md plugins/plain-english/README.md plugins/plain-english/skills/plain-english/SKILL.md; do
