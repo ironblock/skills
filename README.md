@@ -1,15 +1,54 @@
 # skills
 
-Agent skills, each in its own folder under `skills/`, with a `SKILL.md` that agent harnesses can load.
+Claude plugins, each in its own folder under `plugins/`. A plugin holds one or more agent skills. Each skill is a folder with a `SKILL.md` that agent harnesses can load. The plugins do not depend on each other, so you can install only the ones that you want.
 
-## writing-plain-english
+## Install
+
+This repository is a marketplace of Claude plugins, with the name `ironblock`. The marketplace has these plugins:
+
+- `plain-english`: write or rewrite text for a reader who was not in your session.
+
+In Claude Code, in a terminal or in the Code tab of the Claude app, run this command:
+
+```text
+/plugin install plain-english --marketplace ironblock/skills
+```
+
+From a shell, run these commands:
+
+```bash
+claude plugin marketplace add ironblock/skills
+claude plugin install plain-english@ironblock
+```
+
+In the Claude app or on claude.ai, open Customize, and then Plugins. Choose Add, then Add marketplace, and enter `ironblock/skills`. Then install the plugins that you want from that marketplace.
+
+A plugin gets only its own folder under `plugins/`. The tests and the documentation stay here. A skill in a plugin has the name `<plugin>:<skill>`, such as `plain-english:plain-english`.
+
+To get a new version in Claude Code, run these commands, and then start Claude Code again:
+
+```bash
+claude plugin marketplace update ironblock
+claude plugin update plain-english@ironblock
+```
+
+For other harnesses, copy the folder of a skill into the skills folder of the harness. For example, copy `plugins/plain-english/skills/plain-english`. Copy only that folder.
+
+The skill `plain-english` had the name `writing-plain-english` before. If you copied the folder `skills/writing-plain-english` before, delete that copy. Otherwise the harness loads the skill twice.
+
+Users get a change to a plugin only when its version goes up. A pull request does not have to change the version. To release a plugin, follow these steps:
+
+1. Raise the `version` in the `.claude-plugin/plugin.json` of the plugin, and merge that change.
+2. Run `git pull` on `main`. Then run `claude plugin tag plugins/<plugin> --push`. The command checks the manifests, and pushes a tag such as `plain-english--v0.1.0`.
+
+## plain-english
 
 The skill is for writing or rewriting text that a person will read without your session. Such text can be a ticket, a pull request description, a review comment, a chat message, a summary, a usage guide or a report. Its readers include people who read English as a second language, and mixed groups such as specialists and managers. In a rewrite, the skill asks the writer to keep the claims of the source.
 
-- `skills/writing-plain-english/` is the skill: `SKILL.md`, its reference file, and `check.py`, the check that it runs. The check needs Python 3.10 or later and the package `markdown-it-py`. With `uv` on the machine, `uv` gets the package.
-- `docs/writing-plain-english.md` describes the check and what it does not cover.
-- `tests/writing-plain-english/` holds the tests of the check.
-- `results/writing-plain-english.md` records the tests of the skill.
+- `plugins/plain-english/` is the plugin. Its skill is in `skills/plain-english/`: `SKILL.md`, its reference file, and `check.py`, the check that it runs. The check needs Python 3.10 or later and the package `markdown-it-py`. With `uv` on the machine, `uv` gets the package.
+- `docs/plain-english.md` describes the check and what it does not cover.
+- `tests/plain-english/` holds the tests of the check.
+- `results/plain-english.md` records the tests of the skill.
 
 The skill was tuned on tickets and issues that agents wrote, and later on invented chat summaries. A model rewrote each ticket with a draft of the skill, and a judge compared each rewrite with its source.
 
@@ -41,8 +80,8 @@ Feedback from a real use at work added three rules. A line that says where a mes
 
 A test used an invented chat post with such a line. A reviewer with the skill before this rule asked to move that line in 9 of 12 tries. With the rule, it asked in 0 of 12. In that test, the skill with the rule also had a longer step 4.
 
-No test has measured readers of English as a second language. These tests are too small to show whether these gaps are real. `results/writing-plain-english.md` records each test and its limits.
+No test has measured readers of English as a second language. These tests are too small to show whether these gaps are real. `results/plain-english.md` records each test and its limits.
 
-To use it, copy the folder `skills/writing-plain-english` into the skills folder of your harness. Copy only that folder: the tests and the documentation stay here.
+To use it, see [Install](#install).
 
 Nothing here comes from any organization's private work.
